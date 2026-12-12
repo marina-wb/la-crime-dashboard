@@ -109,3 +109,36 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
   .mini-table td:first-child { max-width: 120px; }
   .meter__track { width: 32px; }
 }
+
+/* Sequential ramp for the area map: light = low, dark = high; flipped in dark mode so low recedes. */
+:root { --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #1757ac; --seq-7: #0e3d7e; }
+@media (prefers-color-scheme: dark) {
+  :root { --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7; --seq-7: #cce3fd; }
+}
+
+.areamap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(240px, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 760px) { .areamap { grid-template-columns: 1fr; } }
+.areamap__svg { width: 100%; max-height: 600px; display: block; }
+.areamap__area { stroke: var(--surface-1); stroke-width: 1.5; stroke-linejoin: round; cursor: pointer; outline: none; }
+.areamap__outline { fill: none; stroke: var(--text-1); stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
+.areamap__side { display: flex; flex-direction: column; gap: 18px; }
+
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; align-self: flex-start; }
+.seg__btn { background: none; border: 0; border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.seg__btn[aria-pressed="true"] { background: var(--hover); color: var(--text-1); font-weight: 600; }
+.seg__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.seg__btn:focus-visible, .areamap__area:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; }
+
+.areamap__legend-title { font-size: 13px; color: var(--text-2); margin-bottom: 6px; }
+.areamap__ramp { display: flex; gap: 2px; }
+.areamap__ramp i { flex: 1; height: 10px; border-radius: 2px; }
+.areamap__ramp-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+.areamap__readout { border-top: 1px solid var(--border); padding-top: 14px; }
+.areamap__name { font-size: 15px; font-weight: 600; }
+.areamap__value { font-size: 32px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.areamap__rank { font-size: 13px; color: var(--text-2); }
+.areamap__facts { margin: 12px 0 0; display: grid; gap: 6px; }
+.areamap__facts div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.areamap__facts dt { color: var(--text-2); }
+.areamap__facts dd { margin: 0; font-variant-numeric: tabular-nums; }

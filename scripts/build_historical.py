@@ -127,10 +127,12 @@ def build(df: pd.DataFrame, steps: dict) -> dict:
     out["month_profile"] = [{"month": int(k), "avg": round(float(v), 0)} for k, v in m.items()]
 
     # Areas: counts per year + relative slope (notebook 5.2)
+    # area_id is LAPD's numeric division code (column "area"); the map joins on it
+    # because area names are spelled differently in the boundary file and the live API.
     areas = []
     for name, g in df.groupby("area_name"):
         by_year = g.groupby("crime_year").size()
-        areas.append({"area": name, "n": int(len(g)), "slope_pct": rel_slope(by_year),
+        areas.append({"area": name, "area_id": int(g["area"].mode()[0]), "n": int(len(g)), "slope_pct": rel_slope(by_year),
                       "by_year": {int(y): int(v) for y, v in by_year.items()}})
     out["areas"] = sorted(areas, key=lambda a: -a["slope_pct"])
 

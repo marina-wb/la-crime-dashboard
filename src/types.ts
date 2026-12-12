@@ -1,3 +1,5 @@
+import type { MultiPolygon, Polygon } from "geojson";
+
 export interface Historical {
   steps: Record<string, number>;
   meta: { rows: number; crime_types: number; areas: number; from: string; to: string; weapon_pct: number };
@@ -9,7 +11,7 @@ export interface Historical {
   top_types: { type: string; n: number; cum_pct: number }[];
   heatmap: { day: number; hour: number; n: number }[];
   month_profile: { month: number; avg: number }[];
-  areas: { area: string; n: number; slope_pct: number; by_year: Record<string, number> }[];
+  areas: { area: string; area_id: number; n: number; slope_pct: number; by_year: Record<string, number> }[];
   victims: {
     median_age: number;
     pct_18_64: number;
@@ -24,4 +26,13 @@ export interface Historical {
   day1_vs_rest_pct: number;
   day1_by_type: { type: string; pct: number; n: number }[];
   default_minutes: { time: string; n: number }[];
+}
+
+export interface AreaShapes {
+  type: "FeatureCollection";
+  features: {
+    type: "Feature";
+    properties: { area_id: number; name: string; sq_mi: number };
+    geometry: Polygon | MultiPolygon;
+  }[];
 }
