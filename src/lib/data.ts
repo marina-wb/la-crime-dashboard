@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchLiveSummary, type LiveSummary } from "../../shared/live-queries.mjs";
-import type { Historical } from "../types";
+import type { AreaShapes, Historical } from "../types";
 
 const dataUrl = (file: string) => `${import.meta.env.BASE_URL}data/${file}`;
 
@@ -12,6 +12,11 @@ async function getJson<T>(file: string): Promise<T> {
 
 export function useHistorical() {
   return useQuery({ queryKey: ["historical"], queryFn: () => getJson<Historical>("historical.json") });
+}
+
+// Outlines of the 21 LAPD areas, built by scripts/build_area_shapes.py.
+export function useAreaShapes() {
+  return useQuery({ queryKey: ["area-shapes"], queryFn: () => getJson<AreaShapes>("lapd-areas.geojson"), staleTime: Infinity });
 }
 
 export type LiveResult = LiveSummary & { source: "live" | "snapshot" };

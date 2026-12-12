@@ -6,6 +6,8 @@ import type { Historical } from "../types";
 import { fmt, monthLabel, MONTHS, pct, prettyType, shorten } from "../lib/format";
 import { ChartCard, StatTile } from "./ChartCard";
 import { TipBox, YTick } from "./ChartTooltip";
+import { useState } from "react";
+import { AreaMap } from "./AreaMap";
 import { Heatmap } from "./Heatmap";
 
 const labelWidth = typeof window !== "undefined" && window.innerWidth < 560 ? 150 : 220;
@@ -21,6 +23,11 @@ export function HistoricalSection({ d }: { d: Historical }) {
   const days = d.days_to_report.slice(0, 10).map((t) => ({ ...t, label: shorten(prettyType(t.type), labelWidth < 200 ? 20 : 32) }));
   const day1 = d.day1_by_type.map((t) => ({ ...t, label: shorten(prettyType(t.type), labelWidth < 200 ? 20 : 32) }));
   const expectedDay1 = 100 / 30.4;
+  // Area highlighted on the map; the growth chart below follows it, and vice versa.
+  const [activeArea, setActiveArea] = useState<number | null>(null);
+  const years = Number(d.meta.to.slice(0, 4)) - Number(d.meta.from.slice(0, 4)) + 1;
+  const fastest = d.areas[0];
+  const most = d.areas.reduce((a, b) => (b.n > a.n ? b : a));
 
   return (
     <>
@@ -66,18 +73,31 @@ export function HistoricalSection({ d }: { d: Historical }) {
         </ChartCard>
 
         <ChartCard
+          wide
+          title="Crime across LAPD's 21 areas"
+          takeaway={<>Every area grew between 2020 and 2023. {fastest.area} grew fastest (+{fastest.slope_pct}% a year){most.area === fastest.area ? <> and also has the most crimes ({fmt(most.n)}), packed into a few square miles of downtown</> : <>; {most.area} has the most crimes ({fmt(most.n)})</>}. Switch the coloring to compare growth, totals, density and the latest twelve months.</>}
+          table={{ columns: ["Area", "% per year", "Crimes 2020–23", "2020", "2023"], rows: d.areas.map((a) => [a.area, a.slope_pct, a.n, a.by_year["2020"], a.by_year["2023"]]) }}
+        >
+          <AreaMap areas={d.areas} years={years} active={activeArea} onActive={setActiveArea} />
+        </ChartCard>
+
+        <ChartCard
           title="Growth by area (% change per year)"
           takeaway={<>All 21 areas grew. Central grew fastest (+{d.areas[0].slope_pct}% a year); {d.areas.at(-1)!.area} barely moved.</>}
           table={{ columns: ["Area", "% per year", "2020", "2023"], rows: d.areas.map((a) => [a.area, a.slope_pct, a.by_year["2020"], a.by_year["2023"]]) }}
         >
           <ResponsiveContainer width="100%" height={d.areas.length * 22 + 40}>
-            <BarChart data={d.areas} layout="vertical" margin={{ left: 8, right: 24 }}>
+            <BarChart data={d.areas} layout="vertical" margin={{ left: 8, right: 24 }} onMouseLeave={() => setActiveArea(null)}>
               <XAxis type="number" {...AXIS} tickFormatter={(v: number) => `${v}%`} />
               <YAxis type="category" dataKey="area" stroke="var(--axis)" tickLine={false} tick={<YTick />} width={96} interval={0} />
               <Tooltip cursor={{ fill: "var(--hover)" }} content={({ active, payload }) => active && payload?.length ? (
                 <TipBox title={payload[0].payload.area} lines={[`+${payload[0].payload.slope_pct}% per year`, `${fmt(payload[0].payload.by_year["2020"])} (2020) → ${fmt(payload[0].payload.by_year["2023"])} (2023)`]} />
               ) : null} />
-              <Bar dataKey="slope_pct" fill="var(--s1)" radius={BAR_RADIUS} barSize={14} />
+              <Bar dataKey="slope_pct" radius={BAR_RADIUS} barSize={14} onMouseEnter={(_, i) => setActiveArea(d.areas[i].area_id)}>
+                {d.areas.map((a) => (
+                  <Cell key={a.area_id} fill={activeArea === null || activeArea === a.area_id ? "var(--s1)" : "var(--s1-faint)"} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
