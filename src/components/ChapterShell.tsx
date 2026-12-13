@@ -1,5 +1,13 @@
 import { useEffect, type ReactNode } from "react";
 
+function Arrow({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d={dir === "left" ? "M11.5 4.5 L6.5 9 L11.5 13.5" : "M6.5 4.5 L11.5 9 L6.5 13.5"} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export interface Chapter {
   lead: ReactNode;
   stats: ReactNode;
@@ -20,6 +28,7 @@ interface Props<Id extends string> {
 export function ChapterShell<Id extends string>({ chapters, current, href, onChapter, chapter, scope }: Props<Id>) {
   const index = chapters.findIndex((c) => c.id === current);
   const go = (delta: number) => onChapter(chapters[(index + delta + chapters.length) % chapters.length].id);
+  const dataset = chapter.layout === "dataset";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -46,15 +55,16 @@ export function ChapterShell<Id extends string>({ chapters, current, href, onCha
             ))}
           </ol>
         </nav>
-        <div className="study__story" key={current}>
-          {scope}
-          <p className="study__lead">{chapter.lead}</p>
-          {chapter.stats && <div className="stats stats--column">{chapter.stats}</div>}
-        </div>
+        {!dataset && (
+          <div className="study__story" key={current}>
+            {scope}
+            <p className="study__lead">{chapter.lead}</p>
+            {chapter.stats && <div className="stats stats--column">{chapter.stats}</div>}
+          </div>
+        )}
         <div className="study__pager">
-          <button className="pager-btn" onClick={() => go(-1)} aria-label="Previous chapter">←</button>
-          <span>{index + 1} / {chapters.length}</span>
-          <button className="pager-btn" onClick={() => go(1)} aria-label="Next chapter">→</button>
+          <button className="pager-btn" onClick={() => go(-1)} aria-label="Previous chapter"><Arrow dir="left" /></button>
+          <button className="pager-btn" onClick={() => go(1)} aria-label="Next chapter"><Arrow dir="right" /></button>
         </div>
       </aside>
       <div className={`study__panels study__panels--${chapter.layout ?? "two"}`} key={current}>{chapter.panels}</div>
