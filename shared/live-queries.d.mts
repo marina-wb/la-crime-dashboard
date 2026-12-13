@@ -1,13 +1,13 @@
+// Every row is per LAPD area; the app sums them for the whole city.
 export interface LiveSummary {
   fetchedAt: string;
   datasetId: string;
   latest: string | null;
   window: { from: string; to: string };
-  monthly: { month: string; n: number; partial: boolean }[];
-  topTypes: { type: string; n: number }[];
-  areas: { area: string; n: number }[];
-  crimeAgainst: { against: string; n: number }[];
-  defaultTimes: { time_occ: string; n: number }[];
+  currentMonth: string;
+  monthly: { area: string; month: string; n: number }[];
+  types: { area: string; type: string; n: number }[];
+  against: { area: string; against: string; n: number }[];
 }
 export const DATASET_ID: string;
 export const DATASET_URL: string;

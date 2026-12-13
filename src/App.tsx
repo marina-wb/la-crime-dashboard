@@ -1,43 +1,93 @@
-import { HistoricalSection } from "./components/HistoricalSection";
-import { LiveSection } from "./components/LiveSection";
-import { useHistorical } from "./lib/data";
+import { useEffect, useState } from "react";
+import { DATASET_URL } from "../shared/live-queries.mjs";
+import { useHistorical, useLive } from "./lib/data";
+import { LiveView } from "./views/LiveView";
+import { CHAPTERS, StudyView, type ChapterId } from "./views/StudyView";
+
+// Two views, one screen each. The hash keeps them linkable: #/ (live) and #/study/<chapter>.
+type Route = { view: "live" } | { view: "study"; chapter: ChapterId };
+
+function parse(hash: string): Route {
+  const [, view, chapter] = hash.replace(/^#/, "").split("/");
+  if (view === "study") {
+    const c = CHAPTERS.find((x) => x.id === chapter)?.id ?? CHAPTERS[0].id;
+    return { view: "study", chapter: c };
+  }
+  return { view: "live" };
+}
+const toHash = (r: Route) => (r.view === "live" ? "#/" : `#/study/${r.chapter}`);
 
 export default function App() {
-  const { data, isError } = useHistorical();
+  const [route, setRoute] = useState<Route>(() => parse(window.location.hash));
+  useEffect(() => {
+    const onHash = () => setRoute(parse(window.location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const navigate = (r: Route) => {
+    if (toHash(r) !== window.location.hash) window.location.hash = toHash(r);
+    setRoute(r);
+  };
+
+  const historical = useHistorical();
 
   return (
-    <main className="page viz-root">
-      <header className="hero">
-        <p className="eyebrow">Exploratory data analysis</p>
-        <h1>Crime in Los Angeles</h1>
-        <p className="lede">
-          What four years of LAPD records (2020–2023) say about when, where and to whom crime happens, what the data
-          gets wrong, and what the city's live data shows today.
-        </p>
+    <div className="app viz-root">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand__name">LA Crime</span>
+          <span className="brand__tag">LAPD records, explored</span>
+        </div>
+        <nav className="tabs" aria-label="Views">
+          <a href="#/" className="tabs__tab" aria-current={route.view === "live" ? "page" : undefined}
+            onClick={(e) => { e.preventDefault(); navigate({ view: "live" }); }}>
+            Now
+          </a>
+          <a href="#/study/trend" className="tabs__tab" aria-current={route.view === "study" ? "page" : undefined}
+            onClick={(e) => { e.preventDefault(); navigate({ view: "study", chapter: route.view === "study" ? route.chapter : "trend" }); }}>
+            2020–2023 study
+          </a>
+        </nav>
+        <div className="topbar__right">
+          {route.view === "live" ? <LiveBadge /> : <span className="badge">Course sample · {historical.data ? historical.data.meta.rows.toLocaleString("en-US") : "…"} crimes</span>}
+          <About rows={historical.data?.steps.raw_rows} />
+        </div>
       </header>
 
-      <section aria-labelledby="hist">
-        <h2 id="hist" className="part-title">2020–2023: the analysis</h2>
-        {isError && <p className="status">Could not load the historical data.</p>}
-        {data && <HistoricalSection d={data} />}
-      </section>
+      <main className="view">
+        {route.view === "live" && <LiveView />}
+        {route.view === "study" && (
+          historical.isError ? <p className="status view-status">Could not load the historical data.</p>
+            : historical.data ? <StudyView d={historical.data} chapter={route.chapter} onChapter={(c) => navigate({ view: "study", chapter: c })} />
+            : <p className="status view-status">Loading…</p>
+        )}
+      </main>
+    </div>
+  );
+}
 
-      <section aria-labelledby="live">
-        <h2 id="live" className="part-title">Since 2024: live LAPD data</h2>
-        <p className="lede lede--small">
-          In March 2024 LAPD moved to the FBI's NIBRS standard and stopped the series analysed above. The new data counts
-          offenses differently, so it starts a new baseline instead of extending the old one.
-        </p>
-        <LiveSection />
-      </section>
+function LiveBadge() {
+  const { data } = useLive();
+  if (!data) return null;
+  const updated = new Date(data.fetchedAt).toLocaleDateString("en-US", { dateStyle: "medium" });
+  return (
+    <a className="badge" href={DATASET_URL} target="_blank" rel="noreferrer" title="Open the dataset on data.lacity.org">
+      <span className={`dot ${data.source === "live" ? "dot--live" : ""}`} aria-hidden />
+      {data.source === "live" ? "Live" : `Snapshot, ${updated}`}
+      {data.latest && <> · latest {new Date(data.latest).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</>}
+    </a>
+  );
+}
 
-      <footer className="footer">
-        <p>
-          Historical data: a course sample of LAPD "Crime Data from 2020 to Present" ({data ? data.steps.raw_rows.toLocaleString("en-US") : "…"} rows),
-          cleaned as described in the project notebook (duplicates, default ages, impossible report dates, area names).
-          Live data: LAPD NIBRS Offenses via the Socrata API.
-        </p>
-      </footer>
-    </main>
+function About({ rows }: { rows?: number }) {
+  return (
+    <details className="about">
+      <summary aria-label="About the data">?</summary>
+      <div className="about__panel">
+        <p><b>Now</b> shows LAPD's current data, queried live from <a href={DATASET_URL} target="_blank" rel="noreferrer">data.lacity.org</a> (with a daily snapshot as backup). Since March 2024 LAPD follows the FBI's NIBRS standard, which counts offenses rather than incidents, so these numbers start a new baseline.</p>
+        <p><b>2020–2023 study</b> is the exploratory analysis from a course project: a sample of LAPD "Crime Data from 2020 to Present" ({rows ? rows.toLocaleString("en-US") : "…"} rows), cleaned for duplicates, default ages, impossible report dates and 105 spellings of 21 area names.</p>
+        <p>Use ← and → to move between chapters of the study.</p>
+      </div>
+    </details>
   );
 }

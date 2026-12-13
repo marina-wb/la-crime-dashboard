@@ -30,6 +30,7 @@ async function loadLive(): Promise<LiveResult> {
   } catch (err) {
     console.warn("Live API unavailable, using snapshot:", err);
     const snap = await getJson<LiveSummary>("live-snapshot.json");
+    if (!Array.isArray(snap.monthly) || !Array.isArray(snap.types)) throw new Error("Snapshot has an old format");
     return { ...snap, source: "snapshot" };
   }
 }

@@ -11,7 +11,8 @@ export function prettyType(s: string): string {
     .map((w) => (KEEP_UPPER.has(w.toUpperCase()) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(" ")
     .replace(/\s*-\s*/g, " – ")
-    .replace(/,(\S)/g, ", $1");
+    .replace(/,(\S)/g, ", $1")
+    .replace(/\/(\w)/g, (_, c: string) => `/${c.toUpperCase()}`);
 }
 
 export const shorten = (s: string, max = 38) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
