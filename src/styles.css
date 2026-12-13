@@ -73,8 +73,19 @@ button { font: inherit; }
 .panel__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
 .panel__title { margin: 0; font-size: 14px; font-weight: 600; }
 .panel__subtitle { margin: 2px 0 0; font-size: 12px; color: var(--text-2); }
+.panel--chart .panel__head { align-items: center; margin-bottom: 16px; }
+.panel--chart .panel__actions { gap: 22px; }
+.panel--chart .panel__title { font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }
+.key { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.key span { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-1); white-space: nowrap; }
+.key i { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
 .panel__actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .panel__body { position: relative; flex: 1; min-height: 120px; }
+.panel__stack { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.panel--chart { height: 100%; }
+.panel__plot { position: relative; flex: 1; min-height: 0; }
+.panel__table { margin-top: 8px; flex: none; }
+.panel__table .table-wrap { height: auto; overflow: visible; }
 .fill { position: absolute; inset: 0; }
 .link-btn { background: none; border: 0; color: var(--s1); cursor: pointer; font-size: 12px; padding: 0; white-space: nowrap; }
 
@@ -180,7 +191,7 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
 .study__panels--stack { grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
 .study__panels--top-two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
 .study__panels--top-two > :first-child { grid-column: 1 / -1; }
-.study__panels--dataset { grid-template-rows: auto minmax(0, 1fr); }
+.study__panels--dataset { grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
 .dataset__head { display: flex; flex-direction: column; gap: 14px; }
 .dataset__head .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .dataset__head .stat {
@@ -213,6 +224,8 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
   .brand__tag { display: none; }
   .view { padding: 16px; }
   .dataset__head .stats { grid-template-columns: 1fr 1fr; }
+  .study__panels--dataset { overflow: visible; grid-template-rows: auto auto; }
+  .panel__plot { flex: none; height: 360px; }
   .panel__body { min-height: 280px; }
   .study { display: flex; flex-direction: column; gap: 20px; }
   .study__panels--two, .study__panels--stack, .study__panels--top-two { grid-template-columns: 1fr; grid-template-rows: auto; }

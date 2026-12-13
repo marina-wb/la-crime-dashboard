@@ -5,14 +5,33 @@ interface Props {
   subtitle?: ReactNode;
   actions?: ReactNode;
   table?: { columns: string[]; rows: (string | number)[][] };
+  /** Show the table under the chart instead of swapping the two with a button. */
+  tableBelow?: boolean;
   className?: string;
   children: ReactNode;
 }
 
+function DataTable({ table }: { table: { columns: string[]; rows: (string | number)[][] } }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>{table.columns.map((c) => <th key={c}>{c}</th>)}</tr>
+        </thead>
+        <tbody>
+          {table.rows.map((r, i) => (
+            <tr key={i}>{r.map((v, j) => <td key={j}>{typeof v === "number" ? v.toLocaleString("en-US") : v}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // A titled region that fills the space its grid cell gives it. The chart inside sits in an
 // absolutely positioned box, so Recharts measures the cell instead of pushing it taller.
-// Every chart has a table view, so no reading depends on color alone.
-export function Panel({ title, subtitle, actions, table, className, children }: Props) {
+// Every chart has a table, so no reading depends on color alone.
+export function Panel({ title, subtitle, actions, table, tableBelow, className, children }: Props) {
   const [showTable, setShowTable] = useState(false);
   return (
     <section className={`panel${className ? ` ${className}` : ""}`}>
@@ -23,32 +42,34 @@ export function Panel({ title, subtitle, actions, table, className, children }: 
         </div>
         <div className="panel__actions">
           {actions}
-          {table && (
+          {table && !tableBelow && (
             <button className="link-btn" onClick={() => setShowTable((v) => !v)} aria-pressed={showTable}>
               {showTable ? "Chart" : "Table"}
             </button>
           )}
         </div>
       </header>
-      <div className="panel__body">
-        {showTable && table ? (
-          <div className="fill table-wrap">
-            <table>
-              <thead>
-                <tr>{table.columns.map((c) => <th key={c}>{c}</th>)}</tr>
-              </thead>
-              <tbody>
-                {table.rows.map((r, i) => (
-                  <tr key={i}>{r.map((v, j) => <td key={j}>{typeof v === "number" ? v.toLocaleString("en-US") : v}</td>)}</tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="fill">{children}</div>
-        )}
-      </div>
+      {tableBelow ? (
+        <div className="panel__stack">
+          <div className="panel__plot"><div className="fill">{children}</div></div>
+          {table && <div className="panel__table"><DataTable table={table} /></div>}
+        </div>
+      ) : (
+        <div className="panel__body">
+          {showTable && table ? <div className="fill"><DataTable table={table} /></div> : <div className="fill">{children}</div>}
+        </div>
+      )}
     </section>
+  );
+}
+
+export function ChartKey({ items }: { items: { color: string; label: string }[] }) {
+  return (
+    <div className="key">
+      {items.map((item) => (
+        <span key={item.label}><i style={{ background: item.color }} />{item.label}</span>
+      ))}
+    </div>
   );
 }
 

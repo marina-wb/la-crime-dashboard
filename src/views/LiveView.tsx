@@ -7,7 +7,7 @@ import { ChapterShell, type Chapter } from "../components/ChapterShell";
 import { TipBox, YTick } from "../components/ChartTooltip";
 import { ChoroplethMap } from "../components/ChoroplethMap";
 import { Heatmap } from "../components/Heatmap";
-import { Panel, Segmented, Stat } from "../components/Panel";
+import { ChartKey, Panel, Segmented, Stat } from "../components/Panel";
 import { areaKey, shortName } from "../lib/areas";
 import { useAreaShapes, useLive, useLiveDetail, type LiveDetailResult, type LiveResult } from "../lib/data";
 import { fmt, longDate, monthLabel, monthRange, MONTHS, pct, shorten, signed, WEEKDAYS, yearSpan } from "../lib/format";
@@ -252,8 +252,10 @@ function Dataset(ctx: Ctx): Chapter {
           </div>
         </div>
         <Panel
+          className="panel--chart"
           title="Offenses per year"
-          subtitle="Grey: the new records system was still filling up. Light: months still filling in."
+          actions={<ChartKey items={[{ color: "var(--axis)", label: "New system" }, { color: "var(--s1)", label: "Complete months" }, { color: "var(--s1-faint)", label: "Still filling in" }]} />}
+          tableBelow
           table={{ columns: ["Year", "Offenses", "Complete months", "System filling up", "Still filling in"], rows: yearly.map((y) => [y.year, y.n, y.complete, y.ramp, y.open]) }}
         >
           <YearBars rows={yearly} />
@@ -280,7 +282,7 @@ function offensesByYear(series: Ctx["series"]) {
 function YearBars({ rows }: { rows: { year: string; n: number; complete: number; ramp: number; open: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="28%">
+      <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
         {GRID}
         <XAxis dataKey="year" {...AXIS} />
         <YAxis {...AXIS} width={48} tickFormatter={compact} />
@@ -291,9 +293,9 @@ function YearBars({ rows }: { rows: { year: string; n: number; complete: number;
             payload[0].payload.open ? `${fmt(payload[0].payload.open)} in months still filling in` : "",
           ]} />
         ) : null} />
-        <Bar dataKey="ramp" stackId="year" fill="var(--axis)" maxBarSize={72} />
-        <Bar dataKey="complete" stackId="year" fill="var(--s1)" maxBarSize={72} />
-        <Bar dataKey="open" stackId="year" fill="var(--s1-faint)" maxBarSize={72} radius={[3, 3, 0, 0]} />
+        <Bar dataKey="ramp" stackId="year" fill="var(--axis)" maxBarSize={128} />
+        <Bar dataKey="complete" stackId="year" fill="var(--s1)" maxBarSize={128} />
+        <Bar dataKey="open" stackId="year" fill="var(--s1-faint)" maxBarSize={128} radius={[3, 3, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

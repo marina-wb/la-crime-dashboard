@@ -65,19 +65,20 @@ function Dataset(d: Historical): Chapter {
           </div>
         </div>
         <Panel
+          className="panel--chart"
           title="Crimes per year"
-          subtitle="Cleaned sample, 2020–2023"
-          table={{ columns: ["Year", "Crimes"], rows: years.map((y) => [y.year, y.n]) }}
+          tableBelow
+          table={{ columns: ["Year", "Crimes"], rows: years.map((y) => [String(y.year), y.n]) }}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={years} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="28%">
+            <BarChart data={years} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="18%">
               {GRID}
               <XAxis dataKey="year" {...AXIS} />
               <YAxis {...AXIS} width={48} tickFormatter={fmt} />
               <Tooltip cursor={{ fill: "var(--hover)" }} content={({ active, payload }) => active && payload?.length ? (
                 <TipBox title={String(payload[0].payload.year)} lines={[`${fmt(payload[0].payload.n)} crimes`]} />
               ) : null} />
-              <Bar dataKey="n" fill="var(--s1)" maxBarSize={72} radius={[3, 3, 0, 0]} />
+              <Bar dataKey="n" fill="var(--s1)" maxBarSize={128} radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </Panel>
