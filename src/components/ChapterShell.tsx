@@ -1,0 +1,63 @@
+import { useEffect, type ReactNode } from "react";
+
+export interface Chapter {
+  lead: ReactNode;
+  stats: ReactNode;
+  panels: ReactNode;
+  layout?: "one" | "two" | "stack" | "top-two" | "overview";
+}
+
+interface Props<Id extends string> {
+  chapters: readonly { id: Id; title: string }[];
+  current: Id;
+  href: (id: Id) => string;
+  onChapter: (id: Id) => void;
+  chapter: Chapter;
+  scope?: ReactNode; // shown above the story, e.g. the area filter
+}
+
+// Side navigation + story + panels, one screen per chapter. ← and → move between chapters, like slides.
+export function ChapterShell<Id extends string>({ chapters, current, href, onChapter, chapter, scope }: Props<Id>) {
+  const index = chapters.findIndex((c) => c.id === current);
+  const go = (delta: number) => onChapter(chapters[(index + delta + chapters.length) % chapters.length].id);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select") || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  return (
+    <div className="study">
+      <aside className="study__side">
+        <nav aria-label="Chapters">
+          <ol className="chapters">
+            {chapters.map((ch, i) => (
+              <li key={ch.id}>
+                <a href={href(ch.id)} aria-current={ch.id === current ? "step" : undefined} onClick={(e) => { e.preventDefault(); onChapter(ch.id); }}>
+                  <span className="chapters__n">{i + 1}</span>{ch.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="study__story" key={current}>
+          {scope}
+          <p className="study__lead">{chapter.lead}</p>
+          <div className="stats stats--column">{chapter.stats}</div>
+        </div>
+        <div className="study__pager">
+          <button className="pager-btn" onClick={() => go(-1)} aria-label="Previous chapter">←</button>
+          <span>{index + 1} / {chapters.length}</span>
+          <button className="pager-btn" onClick={() => go(1)} aria-label="Next chapter">→</button>
+        </div>
+      </aside>
+      <div className={`study__panels study__panels--${chapter.layout ?? "two"}`} key={current}>{chapter.panels}</div>
+    </div>
+  );
+}

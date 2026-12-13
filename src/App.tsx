@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { DATASET_URL } from "../shared/live-queries.mjs";
+import { DATASET_URL, VICTIMS_URL } from "../shared/live-queries.mjs";
 import { useHistorical, useLive } from "./lib/data";
-import { LiveView } from "./views/LiveView";
+import { LIVE_CHAPTERS, LiveView, type LiveChapterId } from "./views/LiveView";
 import { CHAPTERS, StudyView, type ChapterId } from "./views/StudyView";
 
-// Two views, one screen each. The hash keeps them linkable: #/ (live) and #/study/<chapter>.
-type Route = { view: "live" } | { view: "study"; chapter: ChapterId };
+// Two views, one screen per chapter. The hash keeps them linkable:
+// #/ and #/now/<chapter> (live data), #/study/<chapter> (2020–2023).
+type Route = { view: "live"; chapter: LiveChapterId } | { view: "study"; chapter: ChapterId };
 
 function parse(hash: string): Route {
   const [, view, chapter] = hash.replace(/^#/, "").split("/");
@@ -13,9 +14,10 @@ function parse(hash: string): Route {
     const c = CHAPTERS.find((x) => x.id === chapter)?.id ?? CHAPTERS[0].id;
     return { view: "study", chapter: c };
   }
-  return { view: "live" };
+  const c = LIVE_CHAPTERS.find((x) => x.id === chapter)?.id ?? "now";
+  return { view: "live", chapter: c };
 }
-const toHash = (r: Route) => (r.view === "live" ? "#/" : `#/study/${r.chapter}`);
+const toHash = (r: Route) => (r.view === "live" ? (r.chapter === "now" ? "#/" : `#/now/${r.chapter}`) : `#/study/${r.chapter}`);
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parse(window.location.hash));
@@ -40,7 +42,7 @@ export default function App() {
         </div>
         <nav className="tabs" aria-label="Views">
           <a href="#/" className="tabs__tab" aria-current={route.view === "live" ? "page" : undefined}
-            onClick={(e) => { e.preventDefault(); navigate({ view: "live" }); }}>
+            onClick={(e) => { e.preventDefault(); navigate({ view: "live", chapter: route.view === "live" ? route.chapter : "now" }); }}>
             Now
           </a>
           <a href="#/study/trend" className="tabs__tab" aria-current={route.view === "study" ? "page" : undefined}
@@ -55,7 +57,7 @@ export default function App() {
       </header>
 
       <main className="view">
-        {route.view === "live" && <LiveView />}
+        {route.view === "live" && <LiveView chapter={route.chapter} onChapter={(c) => navigate({ view: "live", chapter: c })} />}
         {route.view === "study" && (
           historical.isError ? <p className="status view-status">Could not load the historical data.</p>
             : historical.data ? <StudyView d={historical.data} chapter={route.chapter} onChapter={(c) => navigate({ view: "study", chapter: c })} />
@@ -84,9 +86,9 @@ function About({ rows }: { rows?: number }) {
     <details className="about">
       <summary aria-label="About the data">?</summary>
       <div className="about__panel">
-        <p><b>Now</b> shows LAPD's current data, queried live from <a href={DATASET_URL} target="_blank" rel="noreferrer">data.lacity.org</a> (with a daily snapshot as backup). Since March 2024 LAPD follows the FBI's NIBRS standard, which counts offenses rather than incidents, so these numbers start a new baseline.</p>
+        <p><b>Now</b> shows LAPD's current data, queried live from data.lacity.org (<a href={DATASET_URL} target="_blank" rel="noreferrer">offenses</a> and <a href={VICTIMS_URL} target="_blank" rel="noreferrer">victims</a>, with a daily snapshot as backup), in the same chapters as the study. Since March 2024 LAPD follows the FBI's NIBRS standard, which counts offenses rather than incidents, so these numbers start a new baseline. Trends use complete months only.</p>
         <p><b>2020–2023 study</b> is the exploratory analysis from a course project: a sample of LAPD "Crime Data from 2020 to Present" ({rows ? rows.toLocaleString("en-US") : "…"} rows), cleaned for duplicates, default ages, impossible report dates and 105 spellings of 21 area names.</p>
-        <p>Use ← and → to move between chapters of the study.</p>
+        <p>Use ← and → to move between chapters.</p>
       </div>
     </details>
   );

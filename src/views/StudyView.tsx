@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import {
   Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
+import { ChapterShell, type Chapter } from "../components/ChapterShell";
 import { ChoroplethMap } from "../components/ChoroplethMap";
 import { TipBox, YTick } from "../components/ChartTooltip";
 import { Heatmap } from "../components/Heatmap";
@@ -28,58 +29,8 @@ export const CHAPTERS = [
 ] as const;
 export type ChapterId = (typeof CHAPTERS)[number]["id"];
 
-interface Chapter {
-  lead: ReactNode;
-  stats: ReactNode;
-  panels: ReactNode;
-  layout?: "one" | "two" | "stack";
-}
-
 export function StudyView({ d, chapter, onChapter }: { d: Historical; chapter: ChapterId; onChapter: (c: ChapterId) => void }) {
-  const index = CHAPTERS.findIndex((c) => c.id === chapter);
-  const go = (delta: number) => onChapter(CHAPTERS[(index + delta + CHAPTERS.length) % CHAPTERS.length].id);
-
-  // ← and → move between chapters, like slides.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (t.closest("input, textarea, select") || e.altKey || e.metaKey || e.ctrlKey) return;
-      if (e.key === "ArrowRight") go(1);
-      if (e.key === "ArrowLeft") go(-1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
-  const c = useChapter(d, chapter);
-
-  return (
-    <div className="study">
-      <aside className="study__side">
-        <nav aria-label="Chapters">
-          <ol className="chapters">
-            {CHAPTERS.map((ch, i) => (
-              <li key={ch.id}>
-                <a href={`#/study/${ch.id}`} aria-current={ch.id === chapter ? "step" : undefined} onClick={(e) => { e.preventDefault(); onChapter(ch.id); }}>
-                  <span className="chapters__n">{i + 1}</span>{ch.title}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        <div className="study__story" key={chapter}>
-          <p className="study__lead">{c.lead}</p>
-          <div className="stats stats--column">{c.stats}</div>
-        </div>
-        <div className="study__pager">
-          <button className="pager-btn" onClick={() => go(-1)} aria-label="Previous chapter">←</button>
-          <span>{index + 1} / {CHAPTERS.length}</span>
-          <button className="pager-btn" onClick={() => go(1)} aria-label="Next chapter">→</button>
-        </div>
-      </aside>
-      <div className={`study__panels study__panels--${c.layout ?? "two"}`} key={chapter}>{c.panels}</div>
-    </div>
-  );
+  return <ChapterShell chapters={CHAPTERS} current={chapter} href={(id) => `#/study/${id}`} onChapter={onChapter} chapter={useChapter(d, chapter)} />;
 }
 
 function useChapter(d: Historical, chapter: ChapterId): Chapter {
@@ -96,38 +47,95 @@ function useChapter(d: Historical, chapter: ChapterId): Chapter {
 function Trend(d: Historical): Chapter {
   const stage = (s: string) => d.stages.find((x) => x.stage === s)!;
   const covid = stage("COVID"), stable = stage("Stable"), pre = stage("Pre-COVID");
+  const season = d.decomposition.seasonal;
+  const top = season.reduce((a, b) => (b.value > a.value ? b : a));
+  const low = season.reduce((a, b) => (b.value < a.value ? b : a));
   return {
-    layout: "one",
-    lead: <>Crime did not rise steadily. It fell to about {fmt(covid.avg)} a month during COVID, recovered through 2021 and settled near {fmt(stable.avg)} a month in 2022–2023. A straight trend line (+{d.monthly_slope.per_month} a month) hides those three stages.</>,
+    layout: "top-two",
+    lead: <>Crime did not rise steadily. It fell to about {fmt(covid.avg)} a month during COVID, recovered through 2021 and settled near {fmt(stable.avg)} a month in 2022–2023. A straight trend line (+{d.monthly_slope.per_month} a month) hides those three stages. The seasonal decomposition separates a weak yearly pattern ({MONTHS[top.month - 1]} high, {MONTHS[low.month - 1]} low), and a few crime types grew fast from small numbers.</>,
     stats: (
       <>
         <Stat label="crimes analysed" value={fmt(d.meta.rows)} note={`${d.meta.from.slice(0, 4)}–${d.meta.to.slice(0, 4)}, ${d.meta.areas} LAPD areas`} />
         <Stat label="more crimes a month in 2022–23 than before COVID" value={`+${Math.round((stable.avg / pre.avg - 1) * 100)}%`} />
+        <Stat label="seasonal swing, as % of the monthly average" value={`${d.decomposition.amplitude_pct}%`} note={`${MONTHS[top.month - 1]} +${fmt(top.value)}, ${MONTHS[low.month - 1]} −${fmt(Math.abs(low.value))} vs the trend`} />
       </>
     ),
-    panels: (
+    panels: <TrendPanels d={d} />,
+  };
+}
+
+type Smooth = "roll3" | "trend" | "decomp";
+
+function TrendPanels({ d }: { d: Historical }) {
+  const [smooth, setSmooth] = useState<Smooth>("roll3");
+  const decomp = new Map(d.decomposition.trend.map((t) => [t.month, t.trend]));
+  const data = d.monthly.map((m) => ({ ...m, line: smooth === "roll3" ? m.roll3 : smooth === "trend" ? m.trend : decomp.get(m.month) ?? null }));
+  const name = { roll3: "3-month average", trend: "Linear trend", decomp: "Trend (decomposition)" }[smooth];
+  const tt = d.type_trends;
+  const types = [...tt.rising, ...tt.falling].sort((a, b) => b.slope_pct - a.slope_pct).map((t) => ({ ...t, label: label(t.type) }));
+  return (
+    <>
       <Panel
         title="Crimes per month, 2020–2023"
-        subtitle={<span className="legend"><span><i style={{ background: "var(--s1)" }} />Crimes</span><span><i style={{ background: "var(--s2)" }} />3-month average</span><span><i className="dash" />Linear trend</span></span>}
-        table={{ columns: ["Month", "Crimes", "3-month average"], rows: d.monthly.map((m) => [monthLabel(m.month), m.n, m.roll3 ?? "–"]) }}
+        subtitle={<span className="legend"><span><i style={{ background: "var(--s1)" }} />Crimes</span><span><i style={{ background: "var(--s2)" }} />{name}</span></span>}
+        actions={<Segmented label="Trend line" value={smooth} onChange={setSmooth} options={[{ value: "roll3", label: "3-month avg" }, { value: "trend", label: "Straight line" }, { value: "decomp", label: "Long-term" }]} />}
+        table={{ columns: ["Month", "Crimes", "3-month average", "Linear trend", "Trend (decomposition)"], rows: d.monthly.map((m) => [monthLabel(m.month), m.n, m.roll3 ?? "–", m.trend, decomp.get(m.month) ?? "–"]) }}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={d.monthly} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
+          <ComposedChart data={data} margin={{ top: 16, right: 12, left: 0, bottom: 0 }}>
             {GRID}
             <XAxis dataKey="month" {...AXIS} tickFormatter={(m: string) => (m.endsWith("-01") ? m.slice(0, 4) : "")} interval={0} />
             <YAxis {...AXIS} width={44} tickFormatter={fmt} domain={[3000, "auto"]} />
             <ReferenceLine x="2020-03" stroke="var(--text-2)" strokeDasharray="3 3" label={{ value: "COVID lockdown", position: "insideTopLeft", fill: "var(--text-2)", fontSize: 11 }} />
             <Tooltip cursor={{ stroke: "var(--axis)" }} content={({ active, payload }) => active && payload?.length ? (
-              <TipBox title={monthLabel(payload[0].payload.month)} lines={[`${fmt(payload[0].payload.n)} crimes`, payload[0].payload.roll3 ? `3-month avg ${fmt(payload[0].payload.roll3)}` : ""]} />
+              <TipBox title={monthLabel(payload[0].payload.month)} lines={[`${fmt(payload[0].payload.n)} crimes`, payload[0].payload.line != null ? `${name} ${fmt(payload[0].payload.line)}` : ""]} />
             ) : null} />
             <Line dataKey="n" stroke="var(--s1)" strokeWidth={2} dot={false} />
-            <Line dataKey="roll3" stroke="var(--s2)" strokeWidth={2} dot={false} />
-            <Line dataKey="trend" stroke="var(--text-2)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} />
+            <Line dataKey="line" stroke="var(--s2)" strokeWidth={2.5} strokeDasharray={smooth === "trend" ? "5 4" : undefined} dot={false} connectNulls={false} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </Panel>
-    ),
-  };
+      <Panel
+        title="Seasonal pattern"
+        subtitle="Seasonal decomposition (additive, 12 months): crimes above or below the trend"
+        table={{ columns: ["Month", "Crimes vs trend"], rows: d.decomposition.seasonal.map((s) => [MONTHS[s.month - 1], Math.round(s.value)]) }}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={d.decomposition.seasonal} margin={{ top: 8, right: 4, left: 0 }}>
+            {GRID}
+            <XAxis dataKey="month" {...AXIS} tickFormatter={(m: number) => MONTHS[m - 1].slice(0, 1)} interval={0} />
+            <YAxis {...AXIS} width={44} tickFormatter={fmt} />
+            <ReferenceLine y={0} stroke="var(--text-2)" />
+            <Tooltip cursor={{ fill: "var(--hover)" }} content={({ active, payload }) => active && payload?.length ? (
+              <TipBox title={MONTHS[payload[0].payload.month - 1]} lines={[`${payload[0].payload.value > 0 ? "+" : "−"}${fmt(Math.abs(payload[0].payload.value))} crimes vs the trend`]} />
+            ) : null} />
+            <Bar dataKey="value" radius={[2, 2, 2, 2]} maxBarSize={28}>
+              {d.decomposition.seasonal.map((s) => <Cell key={s.month} fill={s.value > 0 ? "var(--s2)" : "var(--s1)"} />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </Panel>
+      <Panel
+        title="Fastest rising and falling crime types"
+        subtitle={`Change per year (slope / mean), types with at least ${tt.min_cases} cases`}
+        table={{ columns: ["Crime type", "% per year", "2020", "2021", "2022", "2023"], rows: [...tt.rising, ...tt.falling, ...tt.top10].map((t) => [prettyType(t.type), t.slope_pct, t.by_year["2020"] ?? 0, t.by_year["2021"] ?? 0, t.by_year["2022"] ?? 0, t.by_year["2023"] ?? 0]) }}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={types} layout="vertical" margin={{ left: 4, right: 16 }}>
+            <XAxis type="number" {...AXIS} tickFormatter={(v: number) => `${v}%`} />
+            <YAxis type="category" dataKey="label" stroke="var(--axis)" tickLine={false} tick={<YTick />} width={labelWidth()} interval={0} />
+            <ReferenceLine x={0} stroke="var(--text-2)" />
+            <Tooltip cursor={{ fill: "var(--hover)" }} content={({ active, payload }) => active && payload?.length ? (
+              <TipBox title={prettyType(payload[0].payload.type)} lines={[`${payload[0].payload.slope_pct > 0 ? "+" : ""}${payload[0].payload.slope_pct}% per year`, ["2020", "2021", "2022", "2023"].map((y) => fmt(payload[0].payload.by_year[y] ?? 0)).join(" → ")]} />
+            ) : null} />
+            <Bar dataKey="slope_pct" radius={H_BAR} maxBarSize={14}>
+              {types.map((t) => <Cell key={t.type} fill={t.slope_pct > 0 ? "var(--s2)" : "var(--s1)"} />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </Panel>
+    </>
+  );
 }
 
 type WhereMetric = "growth" | "count" | "density";

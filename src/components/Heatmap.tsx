@@ -4,7 +4,7 @@ import { fmt, WEEKDAYS } from "../lib/format";
 const STEPS = 7; // --seq-1 … --seq-7, the same ramp as the maps
 
 // Weekday × hour grid that stretches to the height its panel gives it.
-export function Heatmap({ cells }: { cells: { day: number; hour: number; n: number }[] }) {
+export function Heatmap({ cells, unit = "crimes" }: { cells: { day: number; hour: number; n: number }[]; unit?: string }) {
   const [hover, setHover] = useState<{ day: number; hour: number; n: number } | null>(null);
   const max = Math.max(...cells.map((c) => c.n));
   const min = Math.min(...cells.map((c) => c.n));
@@ -13,7 +13,7 @@ export function Heatmap({ cells }: { cells: { day: number; hour: number; n: numb
 
   return (
     <div className="heatmap">
-      <div className="heatmap__grid" role="img" aria-label="Crimes by weekday and hour">
+      <div className="heatmap__grid" role="img" aria-label={`${unit[0].toUpperCase()}${unit.slice(1)} by weekday and hour`}>
         <span />
         {Array.from({ length: 24 }, (_, h) => (
           <span key={h} className="heatmap__hour">{h % 3 === 0 ? `${h}h` : ""}</span>
@@ -41,7 +41,7 @@ export function Heatmap({ cells }: { cells: { day: number; hour: number; n: numb
           Fewer {Array.from({ length: STEPS }, (_, i) => <i key={i} style={{ background: `var(--seq-${i + 1})` }} />)} More
         </span>
         <span className="heatmap__readout">
-          {hover ? `${WEEKDAYS[hover.day]} ${String(hover.hour).padStart(2, "0")}:00 · ${fmt(hover.n)} crimes` : "Hover a cell for the count"}
+          {hover ? `${WEEKDAYS[hover.day]} ${String(hover.hour).padStart(2, "0")}:00 · ${fmt(hover.n)} ${unit}` : "Hover a cell for the count"}
         </span>
       </div>
     </div>
