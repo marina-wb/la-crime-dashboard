@@ -9,20 +9,19 @@ An interactive dashboard on crime in Los Angeles, built from an exploratory data
 
 Two views, each fitting one screen without scrolling (on phones and short windows they stack and scroll).
 
-**Now** (`#/`), the default view: LAPD's current data, live from the city's API.
-- Map of the 21 LAPD areas, by total offenses or offenses per square mile over the last 12 full months.
-  Click an area to filter the whole view; click an offense to map it.
-- Offenses in the last 12 months and the change against the 12 months before, what the offenses target
-  (property, persons, society), offenses per month since the NIBRS switch and the top offenses.
+**Now** (`#/`), the default view: LAPD's current data, live from the city's API. It opens on the dataset
+(how many offenses, the period since the March 2024 NIBRS switch, the 21 areas, and offense types, plus offenses per year),
+then the same questions as the study. Click an area on the map in “Where it happens” to filter the later chapters.
 
-**2020–2023 study** (`#/study/<chapter>`): the course analysis, as six chapters you move through with the
-chapter list or the ← → keys.
-1. How crime evolved: the COVID dip, the 2021 recovery and the 2022–2023 plateau
-2. Where it happens: area map (growth, totals, density) linked to the growth-by-area chart
-3. When it happens: weekday × hour heatmap and the monthly profile
-4. What crimes: 16 of 131 types make up 80% of cases; how long each takes to be reported
-5. Who the victims are: age distribution and victim profile by crime type
-6. What the data gets wrong: the 1st of the month and 12:00 as default values (14.7% of identity thefts are
+**2020–2023 study** (`#/study/<chapter>`): the course analysis, as seven chapters you move through with the
+chapter list or the ← → keys. The first chapter matches Now: the size of the cleaned sample.
+1. The dataset: rows kept after cleaning, the 2020–2023 span, 21 areas, crime types, and crimes per year
+2. How crime evolved: the COVID dip, the 2021 recovery and the 2022–2023 plateau
+3. Where it happens: area map (growth, totals, density) linked to the growth-by-area chart
+4. When it happens: weekday × hour heatmap and the monthly profile
+5. What crimes: 16 of 131 types make up 80% of cases; how long each takes to be reported
+6. Who the victims are: age distribution and victim profile by crime type
+7. What the data gets wrong: the 1st of the month and 12:00 as default values (14.7% of identity thefts are
    dated on the 1st, against ~3.3% expected)
 
 In March 2024 LAPD moved to the FBI's NIBRS standard and ended the old series. NIBRS counts offenses rather than

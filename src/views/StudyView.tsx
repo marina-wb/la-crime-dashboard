@@ -9,7 +9,7 @@ import { Heatmap } from "../components/Heatmap";
 import { Panel, Segmented, Stat } from "../components/Panel";
 import { shortName } from "../lib/areas";
 import { useAreaShapes } from "../lib/data";
-import { fmt, monthLabel, MONTHS, pct, prettyType, shorten } from "../lib/format";
+import { fmt, longDate, monthLabel, MONTHS, pct, prettyType, shorten, yearSpan } from "../lib/format";
 import type { Historical } from "../types";
 
 const AXIS = { stroke: "var(--axis)", tick: { fill: "var(--text-2)", fontSize: 11 }, tickLine: false };
@@ -20,6 +20,7 @@ const label = (s: string) => shorten(prettyType(s), narrow() ? 18 : 27);
 const labelWidth = () => (narrow() ? 120 : 200);
 
 export const CHAPTERS = [
+  { id: "dataset", title: "The dataset" },
   { id: "trend", title: "How crime evolved" },
   { id: "where", title: "Where it happens" },
   { id: "when", title: "When it happens" },
@@ -35,6 +36,7 @@ export function StudyView({ d, chapter, onChapter }: { d: Historical; chapter: C
 
 function useChapter(d: Historical, chapter: ChapterId): Chapter {
   switch (chapter) {
+    case "dataset": return Dataset(d);
     case "trend": return Trend(d);
     case "where": return Where(d);
     case "when": return When(d);
@@ -42,6 +44,49 @@ function useChapter(d: Historical, chapter: ChapterId): Chapter {
     case "who": return Who(d);
     case "quality": return Quality(d);
   }
+}
+
+function Dataset(d: Historical): Chapter {
+  const years = [...d.yearly].sort((a, b) => a.year - b.year);
+  const from = d.meta.from;
+  const to = d.meta.to;
+  return {
+    layout: "dataset",
+    lead: <>The course sample of LAPD crime records from 2020 through 2023, after cleaning. These are the rows behind the chapters that follow.</>,
+    stats: null,
+    panels: (
+      <>
+        <div className="dataset__head">
+          <div className="stats">
+            <Stat label="crimes" value={fmt(d.meta.rows)} note="cleaned sample" />
+            <Stat label="period covered" value={yearSpan(from, to)} note={`${longDate(from)} – ${longDate(to)}`} />
+            <Stat label="LAPD areas" value={fmt(d.meta.areas)} note="divisions on the map" />
+            <Stat label="crime types" value={fmt(d.meta.crime_types)} note="distinct descriptions" />
+          </div>
+          <p className="dataset__note">
+            {fmt(d.steps.raw_rows)} rows in the source file, {fmt(d.steps.clean_rows)} kept. Cleaning dropped {fmt(d.steps.duplicates_removed)} duplicates and {fmt(d.steps.no_premise_removed)} rows without a premise, and collapsed {fmt(d.steps.area_name_variants)} area-name spellings.
+          </p>
+        </div>
+        <Panel
+          title="Crimes per year"
+          subtitle="Cleaned sample, 2020–2023"
+          table={{ columns: ["Year", "Crimes"], rows: years.map((y) => [y.year, y.n]) }}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={years} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="28%">
+              {GRID}
+              <XAxis dataKey="year" {...AXIS} />
+              <YAxis {...AXIS} width={48} tickFormatter={fmt} />
+              <Tooltip cursor={{ fill: "var(--hover)" }} content={({ active, payload }) => active && payload?.length ? (
+                <TipBox title={String(payload[0].payload.year)} lines={[`${fmt(payload[0].payload.n)} crimes`]} />
+              ) : null} />
+              <Bar dataKey="n" fill="var(--s1)" maxBarSize={72} radius={[3, 3, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Panel>
+      </>
+    ),
+  };
 }
 
 function Trend(d: Historical): Chapter {

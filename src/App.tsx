@@ -14,10 +14,10 @@ function parse(hash: string): Route {
     const c = CHAPTERS.find((x) => x.id === chapter)?.id ?? CHAPTERS[0].id;
     return { view: "study", chapter: c };
   }
-  const c = LIVE_CHAPTERS.find((x) => x.id === chapter)?.id ?? "now";
+  const c = LIVE_CHAPTERS.find((x) => x.id === chapter)?.id ?? "dataset";
   return { view: "live", chapter: c };
 }
-const toHash = (r: Route) => (r.view === "live" ? (r.chapter === "now" ? "#/" : `#/now/${r.chapter}`) : `#/study/${r.chapter}`);
+const toHash = (r: Route) => (r.view === "live" ? (r.chapter === "dataset" ? "#/" : `#/now/${r.chapter}`) : `#/study/${r.chapter}`);
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parse(window.location.hash));
@@ -42,11 +42,11 @@ export default function App() {
         </div>
         <nav className="tabs" aria-label="Views">
           <a href="#/" className="tabs__tab" aria-current={route.view === "live" ? "page" : undefined}
-            onClick={(e) => { e.preventDefault(); navigate({ view: "live", chapter: route.view === "live" ? route.chapter : "now" }); }}>
+            onClick={(e) => { e.preventDefault(); navigate({ view: "live", chapter: route.view === "live" ? route.chapter : "dataset" }); }}>
             Now
           </a>
-          <a href="#/study/trend" className="tabs__tab" aria-current={route.view === "study" ? "page" : undefined}
-            onClick={(e) => { e.preventDefault(); navigate({ view: "study", chapter: route.view === "study" ? route.chapter : "trend" }); }}>
+          <a href="#/study/dataset" className="tabs__tab" aria-current={route.view === "study" ? "page" : undefined}
+            onClick={(e) => { e.preventDefault(); navigate({ view: "study", chapter: route.view === "study" ? route.chapter : "dataset" }); }}>
             2020–2023 study
           </a>
         </nav>

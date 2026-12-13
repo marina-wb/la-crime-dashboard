@@ -4,7 +4,7 @@ export interface Chapter {
   lead: ReactNode;
   stats: ReactNode;
   panels: ReactNode;
-  layout?: "one" | "two" | "stack" | "top-two" | "overview";
+  layout?: "one" | "two" | "stack" | "top-two" | "dataset";
 }
 
 interface Props<Id extends string> {
@@ -49,7 +49,7 @@ export function ChapterShell<Id extends string>({ chapters, current, href, onCha
         <div className="study__story" key={current}>
           {scope}
           <p className="study__lead">{chapter.lead}</p>
-          <div className="stats stats--column">{chapter.stats}</div>
+          {chapter.stats && <div className="stats stats--column">{chapter.stats}</div>}
         </div>
         <div className="study__pager">
           <button className="pager-btn" onClick={() => go(-1)} aria-label="Previous chapter">←</button>

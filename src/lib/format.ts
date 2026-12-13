@@ -23,6 +23,13 @@ export const monthLabel = (ym: string) => {
   const [y, m] = ym.split("-");
   return `${MONTHS[Number(m) - 1]} ${y}`;
 };
+export const longDate = (iso: string) =>
+  new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+export const yearSpan = (from: string, to: string) => {
+  const a = from.slice(0, 4);
+  const b = to.slice(0, 4);
+  return a === b ? a : `${a}–${b}`;
+};
 // "Jan–Oct 2026", or "Dec 2025 – Nov 2026" across years.
 export const monthRange = (from: string, to: string) => {
   if (from === to) return monthLabel(from);

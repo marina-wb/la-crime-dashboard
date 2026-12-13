@@ -10,12 +10,12 @@ import { Heatmap } from "../components/Heatmap";
 import { Panel, Segmented, Stat } from "../components/Panel";
 import { areaKey, shortName } from "../lib/areas";
 import { useAreaShapes, useLive, useLiveDetail, type LiveDetailResult, type LiveResult } from "../lib/data";
-import { fmt, monthLabel, monthRange, MONTHS, pct, prettyType, shorten, signed, WEEKDAYS } from "../lib/format";
+import { fmt, longDate, monthLabel, monthRange, MONTHS, pct, shorten, signed, WEEKDAYS, yearSpan } from "../lib/format";
 import { codeName, statuteLabel } from "../lib/nibrs";
 import { decompose, linearFit, MIN_MONTHS_FOR_SEASON, pctChange, rolling } from "../lib/trend";
 
 export const LIVE_CHAPTERS = [
-  { id: "now", title: "Right now" },
+  { id: "dataset", title: "The dataset" },
   { id: "trend", title: "How crime is evolving" },
   { id: "rising", title: "What is rising and falling" },
   { id: "where", title: "Where it happens" },
@@ -30,7 +30,6 @@ const compact = (v: number) => new Intl.NumberFormat("en-US", { notation: "compa
 const AXIS = { stroke: "var(--axis)", tick: { fill: "var(--text-2)", fontSize: 11 }, tickLine: false };
 const GRID = <CartesianGrid stroke="var(--grid)" vertical={false} />;
 const H_BAR: [number, number, number, number] = [0, 3, 3, 0];
-const AGAINST_COLORS: Record<string, string> = { Property: "var(--s1)", Person: "var(--s2)", Society: "var(--s3)" };
 const UP = "var(--s2)";
 const DOWN = "var(--s1)";
 const narrow = () => typeof window !== "undefined" && window.innerWidth < 700;
@@ -147,7 +146,7 @@ export function LiveView({ chapter, onChapter }: { chapter: LiveChapterId; onCha
     <ChapterShell
       chapters={LIVE_CHAPTERS}
       current={chapter}
-      href={(id) => (id === "now" ? "#/" : `#/now/${id}`)}
+      href={(id) => (id === "dataset" ? "#/" : `#/now/${id}`)}
       onChapter={onChapter}
       chapter={liveChapter(chapter, ctx)}
       scope={scope}
@@ -158,7 +157,7 @@ export function LiveView({ chapter, onChapter }: { chapter: LiveChapterId; onCha
 // Each chapter returns its story; panels with their own toggles are components.
 function liveChapter(id: LiveChapterId, ctx: Ctx): Chapter {
   switch (id) {
-    case "now": return Overview(ctx);
+    case "dataset": return Dataset(ctx);
     case "trend": return Evolving(ctx);
     case "rising": return Rising(ctx);
     case "where": return Where(ctx);
@@ -225,97 +224,83 @@ function Diverging({ rows, onPick, picked, unitLabel }: {
   );
 }
 
-// ---------- 1. Right now ----------
+// ---------- 1. The dataset ----------
 
-function Overview(ctx: Ctx): Chapter {
+function Dataset(ctx: Ctx): Chapter {
+  const months = [...new Set(ctx.d.monthly.map((r) => r.month))].sort();
+  const from = months[0] ?? ctx.d.window.from.slice(0, 7);
+  const through = months.at(-1) ?? from;
+  const records = ctx.series.reduce((s, m) => s + m.n, 0);
+  const areas = new Set(ctx.d.monthly.map((r) => r.area)).size;
+  const types = new Set(ctx.d.types.filter((r) => ctx.inScope(r.area)).map((r) => r.type)).size;
+  const { label: typeWindow } = lastYearWindow(ctx.d);
+  const yearly = offensesByYear(ctx.series);
+  const saved = new Date(ctx.d.fetchedAt).toLocaleDateString("en-US", { dateStyle: "medium" });
+  const latest = ctx.d.latest ? longDate(ctx.d.latest) : null;
+
   return {
-    layout: "overview",
-    lead: <>LAPD's latest records. Click an area on the map to filter every chapter; the chapters ask the same questions as the 2020–2023 study.</>,
-    stats: <OverviewStats ctx={ctx} />,
-    panels: <OverviewPanels ctx={ctx} />,
+    layout: "dataset",
+    lead: <>LAPD's current offense records, from the NIBRS system that started in March 2024. These are the rows behind the chapters that follow.</>,
+    stats: null,
+    panels: (
+      <>
+        <div className="dataset__head">
+          <div className="stats">
+            <Stat label="offenses" value={fmt(records)} note={ctx.series.length ? monthRange(ctx.series[0].month, ctx.series.at(-1)!.month) : undefined} />
+            <Stat label="period covered" value={yearSpan(from, ctx.d.latest ?? through)} note={<>{monthLabel(from)} – {latest ?? monthLabel(through)}. NIBRS offenses since March 2024.</>} />
+            <Stat label="LAPD areas" value={fmt(areas)} note="divisions on the map" />
+            <Stat label="offense types" value={fmt(types)} note={typeWindow} />
+          </div>
+          <p className="dataset__note">
+            {ctx.d.source === "live" ? "Queried live from data.lacity.org." : <>Snapshot saved {saved}.</>}
+            {latest && <> Latest record {latest}.</>}
+          </p>
+        </div>
+        <Panel
+          title="Offenses per year"
+          subtitle="Grey: the new records system was still filling up. Light: months still filling in."
+          table={{ columns: ["Year", "Offenses", "Complete months", "System filling up", "Still filling in"], rows: yearly.map((y) => [y.year, y.n, y.complete, y.ramp, y.open]) }}
+        >
+          <YearBars rows={yearly} />
+        </Panel>
+      </>
+    ),
   };
 }
 
-function OverviewStats({ ctx }: { ctx: Ctx }) {
-  const { months, label } = lastYearWindow(ctx.d);
-  const n = total(ctx.scopedMonthly, months);
-  const cmp = compareStat(ctx);
-  const against = sorted(sum(ctx.d.against.filter((r) => ctx.inScope(r.area) && r.against), (r) => r.against));
-  const againstTotal = against.reduce((s, [, v]) => s + v, 0);
-  return (
-    <>
-      <Stat label="offenses, last 12 months" value={fmt(n)} note={label} />
-      <Stat label="vs the same months a year before" value={cmp.change === null ? "–" : signed(cmp.change)} note={cmp.change === null ? cmp.note : cmp.label} />
-      <div className="stat">
-        <div className="stack" role="img" aria-label={against.map(([a, v]) => `${a} ${pct((v / againstTotal) * 100, 0)}`).join(", ")}>
-          {against.map(([a, v]) => <span key={a} style={{ flexGrow: v, background: AGAINST_COLORS[a] ?? "var(--text-2)" }} />)}
-        </div>
-        <div className="stack__legend">
-          {against.map(([a, v]) => <span key={a}><i style={{ background: AGAINST_COLORS[a] ?? "var(--text-2)" }} />{a} <b>{pct((v / againstTotal) * 100, 0)}</b></span>)}
-        </div>
-        <div className="stat__label">what the offenses target</div>
-      </div>
-    </>
-  );
+function offensesByYear(series: Ctx["series"]) {
+  const by = new Map<string, { year: string; n: number; complete: number; ramp: number; open: number }>();
+  for (const m of series) {
+    const year = m.month.slice(0, 4);
+    const row = by.get(year) ?? { year, n: 0, complete: 0, ramp: 0, open: 0 };
+    row.n += m.n;
+    if (m.status === "complete") row.complete += m.n;
+    else if (m.status === "ramp") row.ramp += m.n;
+    else row.open += m.n;
+    by.set(year, row);
+  }
+  return [...by.values()].sort((a, b) => a.year.localeCompare(b.year));
 }
 
-function OverviewPanels({ ctx }: { ctx: Ctx }) {
-  const [type, setType] = useState<string | null>(null);
-  const [metric, setMetric] = useState<"count" | "density">("count");
-  const [hover, setHover] = useState<number | null>(null);
-  const d = ctx.d;
-  const types = sorted(sum(d.types.filter((r) => ctx.inScope(r.area)), (r) => r.type)).map(([t, n]) => ({ type: t, n }));
-  const typeTotal = types.reduce((s, t) => s + t.n, 0);
-  const topTypes = types.slice(0, 8);
-  const maxType = topTypes[0]?.n ?? 1;
-  const perArea = new Map<number, number>();
-  for (const r of d.types) {
-    if (type && r.type !== type) continue;
-    const id = ctx.idOf(r.area);
-    if (id !== undefined) perArea.set(id, (perArea.get(id) ?? 0) + r.n);
-  }
-  if (metric === "density") for (const [id, n] of perArea) perArea.set(id, n / ctx.sqMi(id));
-  const nice = (t: string) => statuteLabel(t).label || prettyType(t);
-  const legend = `${type ? nice(type) : "Offenses"}${metric === "density" ? " per sq mi" : ""}, last 12 months`;
-
+function YearBars({ rows }: { rows: { year: string; n: number; complete: number; ramp: number; open: number }[] }) {
   return (
-    <>
-      <Panel
-        className="ov__map"
-        title="Where"
-        subtitle={type ? <>Showing <b>{shorten(nice(type), 36)}</b> · <button className="link-btn" onClick={() => setType(null)}>all offenses</button></> : "Click an area to filter"}
-        actions={<Segmented label="Map metric" value={metric} onChange={setMetric} options={[{ value: "count", label: "Total" }, { value: "density", label: "Per sq mi" }]} />}
-        table={{ columns: ["Area", metric === "count" ? "Offenses" : "Per sq mi"], rows: [...perArea.entries()].sort((a, b) => b[1] - a[1]).map(([id, v]) => [ctx.nameOf(id), Math.round(v)]) }}
-      >
-        <ChoroplethMap values={perArea} format={fmt} legend={legend} nameOf={ctx.nameOf} active={hover} onActive={setHover} selected={ctx.area} onSelect={ctx.setArea} />
-      </Panel>
-      <Panel
-        className="ov__trend"
-        title="Offenses per month"
-        subtitle="Grey: the new records system was still filling up. Light: months still filling in."
-        table={{ columns: ["Month", "Offenses", "Note"], rows: ctx.series.map((m) => [monthLabel(m.month), m.n, STATUS_NOTE[m.status]]) }}
-      >
-        <MonthlyBars series={ctx.series} />
-      </Panel>
-      <Panel
-        className="ov__types"
-        title="Top offenses"
-        subtitle="Click one to map it"
-        table={{ columns: ["Offense", "Statute", "Count", "Share"], rows: types.map((t) => [nice(t.type), t.type, t.n, pct((t.n / typeTotal) * 100)]) }}
-      >
-        <ol className="rank">
-          {topTypes.map((t) => (
-            <li key={t.type}>
-              <button className={`rank__row${type === t.type ? " rank__row--on" : ""}`} aria-pressed={type === t.type} onClick={() => setType(type === t.type ? null : t.type)} title={t.type}>
-                <span className="rank__label">{nice(t.type)}</span>
-                <span className="rank__bar"><span style={{ width: `${(t.n / maxType) * 100}%` }} /></span>
-                <span className="rank__value">{fmt(t.n)}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </Panel>
-    </>
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="28%">
+        {GRID}
+        <XAxis dataKey="year" {...AXIS} />
+        <YAxis {...AXIS} width={48} tickFormatter={compact} />
+        <Tooltip cursor={{ fill: "var(--hover)" }} content={({ active, payload }) => active && payload?.length ? (
+          <TipBox title={payload[0].payload.year} lines={[
+            `${fmt(payload[0].payload.n)} offenses`,
+            payload[0].payload.ramp ? `${fmt(payload[0].payload.ramp)} while the new system was filling up` : "",
+            payload[0].payload.open ? `${fmt(payload[0].payload.open)} in months still filling in` : "",
+          ]} />
+        ) : null} />
+        <Bar dataKey="ramp" stackId="year" fill="var(--axis)" maxBarSize={72} />
+        <Bar dataKey="complete" stackId="year" fill="var(--s1)" maxBarSize={72} />
+        <Bar dataKey="open" stackId="year" fill="var(--s1-faint)" maxBarSize={72} radius={[3, 3, 0, 0]} />
+      </BarChart>
+    </ResponsiveContainer>
   );
 }
 
