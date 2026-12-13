@@ -4,4 +4,5 @@ dist
 .DS_Store
 __pycache__
 public/data/live-snapshot.json
+public/data/live-detail.json
 *.tsbuildinfo

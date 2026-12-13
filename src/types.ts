@@ -26,7 +26,21 @@ export interface Historical {
   day1_vs_rest_pct: number;
   day1_by_type: { type: string; pct: number; n: number }[];
   default_minutes: { time: string; n: number }[];
+  decomposition: {
+    trend: { month: string; trend: number | null }[];
+    seasonal: { month: number; value: number }[];
+    amplitude_pct: number;
+  };
+  type_trends: {
+    min_cases: number;
+    valid_types: number;
+    rising: TypeTrend[];
+    falling: TypeTrend[];
+    top10: TypeTrend[];
+  };
 }
+
+export interface TypeTrend { type: string; slope_pct: number; n: number; by_year: Record<string, number> }
 
 export interface AreaShapes {
   type: "FeatureCollection";

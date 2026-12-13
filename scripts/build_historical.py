@@ -111,6 +111,31 @@ def build(df: pd.DataFrame, steps: dict) -> dict:
     out["stages"] = [{"stage": str(k), "avg": int(round(v))}
                      for k, v in monthly.groupby(stage, observed=True).mean().items()]
 
+    # Seasonal decomposition, additive, 12-month period (notebook 5.1, statsmodels' seasonal_decompose):
+    # trend = centred 2x12 moving average; seasonal = mean of (value - trend) per calendar month, centred on 0.
+    trend = monthly.rolling(13, center=True).apply(lambda w: (w[0] / 2 + w[1:-1].sum() + w[-1] / 2) / 12, raw=True)
+    detrended = monthly - trend
+    seasonal = detrended.groupby(detrended.index.month).mean()
+    seasonal = seasonal - seasonal.mean()
+    out["decomposition"] = {
+        "trend": [{"month": d.strftime("%Y-%m"), "trend": None if np.isnan(t) else round(float(t), 1)} for d, t in trend.items()],
+        "seasonal": [{"month": int(m), "value": round(float(v), 1)} for m, v in seasonal.items()],
+        "amplitude_pct": round(float((seasonal.max() - seasonal.min()) / monthly.mean() * 100), 1),
+    }
+
+    # Crime types with a rising or falling trend: relative slope over yearly counts,
+    # only types with at least 30 cases (notebook 5.2, second version)
+    counts = df["crime_description"].value_counts()
+    valid = counts[counts >= 30].index
+    by_year = df[df["crime_description"].isin(valid)].groupby(["crime_description", "crime_year"]).size().unstack(fill_value=0)
+    trends = []
+    for t, row in by_year.iterrows():
+        trends.append({"type": t, "slope_pct": rel_slope(row), "n": int(row.sum()),
+                       "by_year": {int(y): int(v) for y, v in row.items()}})
+    trends.sort(key=lambda x: -x["slope_pct"])
+    out["type_trends"] = {"min_cases": 30, "valid_types": len(valid), "rising": trends[:5], "falling": trends[-5:][::-1],
+                          "top10": sorted([x for x in trends if x["type"] in counts.head(10).index], key=lambda x: -x["slope_pct"])}
+
     # Concentration: Pareto of crime types (notebook 3.2)
     types = df["crime_description"].value_counts()
     cum = types.cumsum() / types.sum() * 100

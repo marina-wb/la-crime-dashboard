@@ -15,9 +15,10 @@ interface Props {
   onActive: (areaId: number | null) => void;
   selected?: number | null; // clicked: a filter
   onSelect?: (areaId: number | null) => void;
+  diverging?: boolean; // signed values: orange above zero, blue below, stronger further from zero
 }
 
-export function ChoroplethMap({ values, format, legend, nameOf, tipLines, active, onActive, selected = null, onSelect }: Props) {
+export function ChoroplethMap({ values, format, legend, nameOf, tipLines, active, onActive, selected = null, onSelect, diverging = false }: Props) {
   const shapes = useAreaShapes();
   const box = useRef<HTMLDivElement>(null);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
@@ -38,6 +39,10 @@ export function ChoroplethMap({ values, format, legend, nameOf, tipLines, active
   const min = Math.min(...nums);
   const max = Math.max(...nums);
   const step = (v: number) => Math.min(STEPS, 1 + Math.floor(((v - min) / (max - min || 1)) * STEPS));
+  const maxAbs = Math.max(...nums.map(Math.abs)) || 1;
+  const fill = (v: number) => (diverging
+    ? `color-mix(in srgb, ${v > 0 ? "var(--s2)" : "var(--s1)"} ${Math.round(15 + 85 * (Math.abs(v) / maxAbs))}%, var(--surface-0))`
+    : `var(--seq-${step(v)})`);
   const ranked = [...values.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
   const outlined = geo.features.filter((f) => f.id === selected || f.id === active);
 
@@ -58,7 +63,7 @@ export function ChoroplethMap({ values, format, legend, nameOf, tipLines, active
               key={f.id}
               d={f.d}
               className={`map__area${dim ? " map__area--dim" : ""}`}
-              fill={v === undefined ? "var(--grid)" : `var(--seq-${step(v)})`}
+              fill={v === undefined ? "var(--grid)" : fill(v)}
               tabIndex={0}
               role={onSelect ? "button" : undefined}
               aria-pressed={onSelect ? selected === f.id : undefined}
@@ -84,9 +89,13 @@ export function ChoroplethMap({ values, format, legend, nameOf, tipLines, active
       <div className="map__legend">
         <div className="map__legend-title">{legend}</div>
         <div className="map__ramp">
-          {Array.from({ length: STEPS }, (_, i) => <i key={i} style={{ background: `var(--seq-${i + 1})` }} />)}
+          {diverging
+            ? [-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((k) => <i key={k} style={{ background: fill(k * maxAbs || 0.0001) }} />)
+            : Array.from({ length: STEPS }, (_, i) => <i key={i} style={{ background: `var(--seq-${i + 1})` }} />)}
         </div>
-        <div className="map__ramp-labels"><span>{format(min)}</span><span>{format(max)}</span></div>
+        <div className="map__ramp-labels">
+          {diverging ? <><span>{format(-maxAbs)}</span><span>0</span><span>{format(maxAbs)}</span></> : <><span>{format(min)}</span><span>{format(max)}</span></>}
+        </div>
       </div>
 
       {active !== null && pointer && (

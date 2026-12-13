@@ -23,3 +23,10 @@ export const monthLabel = (ym: string) => {
   const [y, m] = ym.split("-");
   return `${MONTHS[Number(m) - 1]} ${y}`;
 };
+// "Jan–Oct 2026", or "Dec 2025 – Nov 2026" across years.
+export const monthRange = (from: string, to: string) => {
+  if (from === to) return monthLabel(from);
+  if (from.slice(0, 4) === to.slice(0, 4)) return `${MONTHS[Number(from.slice(5, 7)) - 1]}–${monthLabel(to)}`;
+  return `${monthLabel(from)} – ${monthLabel(to)}`;
+};
+export const signed = (v: number, digits = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(digits)}%`;
