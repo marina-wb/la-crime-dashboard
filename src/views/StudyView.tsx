@@ -6,7 +6,7 @@ import { ChapterShell, type Chapter } from "../components/ChapterShell";
 import { ChoroplethMap } from "../components/ChoroplethMap";
 import { TipBox, YTick } from "../components/ChartTooltip";
 import { Heatmap } from "../components/Heatmap";
-import { Panel, Segmented, Stat } from "../components/Panel";
+import { ChartKey, Panel, Segmented, Stat } from "../components/Panel";
 import { shortName } from "../lib/areas";
 import { useAreaShapes } from "../lib/data";
 import { fmt, monthLabel, MONTHS, pct, prettyType, shorten, yearSpan } from "../lib/format";
@@ -120,7 +120,7 @@ function TrendPanels({ d }: { d: Historical }) {
     <>
       <Panel
         title="Crimes per month, 2020–2023"
-        subtitle={<span className="legend"><span><i style={{ background: "var(--s1)" }} />Crimes</span><span><i style={{ background: "var(--s2)" }} />{name}</span></span>}
+        legend={<ChartKey items={[{ color: "var(--s1)", label: "Crimes", mark: "line" }, { color: "var(--s2)", label: name, mark: "line" }]} />}
         actions={<Segmented label="Trend line" value={smooth} onChange={setSmooth} options={[{ value: "roll3", label: "3-month avg" }, { value: "trend", label: "Straight line" }, { value: "decomp", label: "Long-term" }]} />}
         table={{ columns: ["Month", "Crimes", "3-month average", "Linear trend", "Trend (decomposition)"], rows: d.monthly.map((m) => [monthLabel(m.month), m.n, m.roll3 ?? "–", m.trend, decomp.get(m.month) ?? "–"]) }}
       >

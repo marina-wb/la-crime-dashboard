@@ -7,6 +7,8 @@ interface Props {
   table?: { columns: string[]; rows: (string | number)[][] };
   /** Show the table under the chart instead of swapping the two with a button. */
   tableBelow?: boolean;
+  /** Color key, drawn in the chart's lower-right corner. */
+  legend?: ReactNode;
   className?: string;
   children: ReactNode;
 }
@@ -31,8 +33,9 @@ function DataTable({ table }: { table: { columns: string[]; rows: (string | numb
 // A titled region that fills the space its grid cell gives it. The chart inside sits in an
 // absolutely positioned box, so Recharts measures the cell instead of pushing it taller.
 // Every chart has a table, so no reading depends on color alone.
-export function Panel({ title, subtitle, actions, table, tableBelow, className, children }: Props) {
+export function Panel({ title, subtitle, actions, table, tableBelow, legend, className, children }: Props) {
   const [showTable, setShowTable] = useState(false);
+  const key = legend && <div className="panel__legend">{legend}</div>;
   return (
     <section className={`panel${className ? ` ${className}` : ""}`}>
       <header className="panel__head">
@@ -51,23 +54,31 @@ export function Panel({ title, subtitle, actions, table, tableBelow, className, 
       </header>
       {tableBelow ? (
         <div className="panel__stack">
-          <div className="panel__plot"><div className="fill">{children}</div></div>
+          <div className="panel__plot">
+            <div className="fill">{children}</div>
+            {key}
+          </div>
           {table && <div className="panel__table"><DataTable table={table} /></div>}
         </div>
       ) : (
         <div className="panel__body">
-          {showTable && table ? <div className="fill"><DataTable table={table} /></div> : <div className="fill">{children}</div>}
+          {showTable && table ? <div className="fill"><DataTable table={table} /></div> : (
+            <>
+              <div className="fill">{children}</div>
+              {key}
+            </>
+          )}
         </div>
       )}
     </section>
   );
 }
 
-export function ChartKey({ items }: { items: { color: string; label: string }[] }) {
+export function ChartKey({ items }: { items: { color: string; label: string; mark?: "bar" | "line" }[] }) {
   return (
     <div className="key">
       {items.map((item) => (
-        <span key={item.label}><i style={{ background: item.color }} />{item.label}</span>
+        <span key={item.label}><i className={item.mark === "line" ? "key__line" : undefined} style={{ background: item.color }} />{item.label}</span>
       ))}
     </div>
   );

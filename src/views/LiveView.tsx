@@ -254,8 +254,8 @@ function Dataset(ctx: Ctx): Chapter {
         <Panel
           className="panel--chart"
           title="Offenses per year"
-          actions={<ChartKey items={[{ color: "var(--axis)", label: "New system" }, { color: "var(--s1)", label: "Complete months" }, { color: "var(--s1-faint)", label: "Still filling in" }]} />}
           tableBelow
+          legend={<ChartKey items={[{ color: "var(--axis)", label: "New system" }, { color: "var(--s1)", label: "Complete months" }, { color: "var(--s1-faint)", label: "Still filling in" }]} />}
           table={{ columns: ["Year", "Offenses", "Complete months", "System filling up", "Still filling in"], rows: yearly.map((y) => [y.year, y.n, y.complete, y.ramp, y.open]) }}
         >
           <YearBars rows={yearly} />
@@ -390,7 +390,12 @@ function EvolvingPanels({ ctx }: { ctx: Ctx }) {
       <Panel
         className="tt__top"
         title="Offenses per month"
-        subtitle={<span className="legend"><span><i style={{ background: "var(--s1)" }} />Complete months</span><span><i style={{ background: "var(--axis)" }} />System ramp-up</span><span><i style={{ background: "var(--s1-faint)" }} />Still filling in</span><span><i style={{ background: "var(--s2)" }} />{smoothName}</span></span>}
+        legend={<ChartKey items={[
+          { color: "var(--s1)", label: "Complete months" },
+          { color: "var(--axis)", label: "System ramp-up" },
+          { color: "var(--s1-faint)", label: "Still filling in" },
+          { color: "var(--s2)", label: smoothName, mark: "line" },
+        ]} />}
         actions={<Segmented label="Trend line" value={smooth} onChange={setSmooth} options={[
           { value: "roll3", label: "3-month avg" },
           { value: "linear", label: "Straight line" },
