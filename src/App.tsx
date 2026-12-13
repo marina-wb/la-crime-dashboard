@@ -52,7 +52,7 @@ export default function App() {
         </nav>
         <div className="topbar__right">
           {route.view === "live" ? <LiveBadge /> : <span className="badge">Course sample · {historical.data ? historical.data.meta.rows.toLocaleString("en-US") : "…"} crimes</span>}
-          <About rows={historical.data?.steps.raw_rows} />
+          <About steps={historical.data?.steps} />
         </div>
       </header>
 
@@ -81,13 +81,17 @@ function LiveBadge() {
   );
 }
 
-function About({ rows }: { rows?: number }) {
+function About({ steps }: { steps?: Record<string, number> }) {
+  const { data } = useLive();
+  const latest = data?.latest ? new Date(data.latest).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null;
+  const saved = data ? new Date(data.fetchedAt).toLocaleDateString("en-US", { dateStyle: "medium" }) : null;
+  const n = (key: string) => steps?.[key]?.toLocaleString("en-US");
   return (
     <details className="about">
       <summary aria-label="About the data">?</summary>
       <div className="about__panel">
-        <p><b>Now</b> shows LAPD's current data, queried live from data.lacity.org (<a href={DATASET_URL} target="_blank" rel="noreferrer">offenses</a> and <a href={VICTIMS_URL} target="_blank" rel="noreferrer">victims</a>, with a daily snapshot as backup), in the same chapters as the study. Since March 2024 LAPD follows the FBI's NIBRS standard, which counts offenses rather than incidents, so these numbers start a new baseline. Trends use complete months only.</p>
-        <p><b>2020–2023 study</b> is the exploratory analysis from a course project: a sample of LAPD "Crime Data from 2020 to Present" ({rows ? rows.toLocaleString("en-US") : "…"} rows), cleaned for duplicates, default ages, impossible report dates and 105 spellings of 21 area names.</p>
+        <p><b>Now</b> {data?.source === "snapshot" ? <>is a snapshot saved {saved}</> : <>is queried live from data.lacity.org</>} (<a href={DATASET_URL} target="_blank" rel="noreferrer">offenses</a> and <a href={VICTIMS_URL} target="_blank" rel="noreferrer">victims</a>, with a daily snapshot as backup).{latest && <> Latest record {latest}.</>} These are NIBRS offenses, counted since March 2024 rather than incidents, so these numbers start a new baseline. The chapters ask the same questions as the study. Trends use complete months only.</p>
+        <p><b>2020–2023 study</b> is the exploratory analysis from a course project: a sample of LAPD "Crime Data from 2020 to Present". {n("raw_rows") ? <>{n("raw_rows")} rows in the source file, {n("clean_rows")} kept. Cleaning dropped {n("duplicates_removed")} duplicates and {n("no_premise_removed")} rows without a premise, collapsed {n("area_name_variants")} area-name spellings, and set aside default ages and impossible report dates.</> : "…"}</p>
         <p>Use ← and → to move between chapters.</p>
       </div>
     </details>

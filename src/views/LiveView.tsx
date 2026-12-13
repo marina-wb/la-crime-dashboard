@@ -235,7 +235,6 @@ function Dataset(ctx: Ctx): Chapter {
   const types = new Set(ctx.d.types.filter((r) => ctx.inScope(r.area)).map((r) => r.type)).size;
   const { label: typeWindow } = lastYearWindow(ctx.d);
   const yearly = offensesByYear(ctx.series);
-  const saved = new Date(ctx.d.fetchedAt).toLocaleDateString("en-US", { dateStyle: "medium" });
   const latest = ctx.d.latest ? longDate(ctx.d.latest) : null;
 
   return {
@@ -246,15 +245,11 @@ function Dataset(ctx: Ctx): Chapter {
       <>
         <div className="dataset__head">
           <div className="stats">
-            <Stat label="offenses" value={fmt(records)} note={ctx.series.length ? monthRange(ctx.series[0].month, ctx.series.at(-1)!.month) : undefined} />
-            <Stat label="period covered" value={yearSpan(from, ctx.d.latest ?? through)} note={<>{monthLabel(from)} – {latest ?? monthLabel(through)}. NIBRS offenses since March 2024.</>} />
-            <Stat label="LAPD areas" value={fmt(areas)} note="divisions on the map" />
-            <Stat label="offense types" value={fmt(types)} note={typeWindow} />
+            <Stat label="Offenses" value={fmt(records)} note={ctx.series.length ? monthRange(ctx.series[0].month, ctx.series.at(-1)!.month) : undefined} />
+            <Stat label="Years" value={yearSpan(from, ctx.d.latest ?? through)} note={`${monthLabel(from)} – ${latest ?? monthLabel(through)}`} />
+            <Stat label="LAPD areas" value={fmt(areas)} note="Divisions on the map" />
+            <Stat label="Offense types" value={fmt(types)} note={`Last 12 months, ${typeWindow}`} />
           </div>
-          <p className="dataset__note">
-            {ctx.d.source === "live" ? "Queried live from data.lacity.org." : <>Snapshot saved {saved}.</>}
-            {latest && <> Latest record {latest}.</>}
-          </p>
         </div>
         <Panel
           title="Offenses per year"

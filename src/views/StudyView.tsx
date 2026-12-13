@@ -9,7 +9,7 @@ import { Heatmap } from "../components/Heatmap";
 import { Panel, Segmented, Stat } from "../components/Panel";
 import { shortName } from "../lib/areas";
 import { useAreaShapes } from "../lib/data";
-import { fmt, longDate, monthLabel, MONTHS, pct, prettyType, shorten, yearSpan } from "../lib/format";
+import { fmt, monthLabel, MONTHS, pct, prettyType, shorten, yearSpan } from "../lib/format";
 import type { Historical } from "../types";
 
 const AXIS = { stroke: "var(--axis)", tick: { fill: "var(--text-2)", fontSize: 11 }, tickLine: false };
@@ -58,14 +58,11 @@ function Dataset(d: Historical): Chapter {
       <>
         <div className="dataset__head">
           <div className="stats">
-            <Stat label="crimes" value={fmt(d.meta.rows)} note="cleaned sample" />
-            <Stat label="period covered" value={yearSpan(from, to)} note={`${longDate(from)} – ${longDate(to)}`} />
-            <Stat label="LAPD areas" value={fmt(d.meta.areas)} note="divisions on the map" />
-            <Stat label="crime types" value={fmt(d.meta.crime_types)} note="distinct descriptions" />
+            <Stat label="Crimes" value={fmt(d.meta.rows)} note="Cleaned sample" />
+            <Stat label="Years" value={yearSpan(from, to)} note={`${monthLabel(from.slice(0, 7))} – ${monthLabel(to.slice(0, 7))}`} />
+            <Stat label="LAPD areas" value={fmt(d.meta.areas)} note="Divisions on the map" />
+            <Stat label="Crime types" value={fmt(d.meta.crime_types)} note="Distinct descriptions" />
           </div>
-          <p className="dataset__note">
-            {fmt(d.steps.raw_rows)} rows in the source file, {fmt(d.steps.clean_rows)} kept. Cleaning dropped {fmt(d.steps.duplicates_removed)} duplicates and {fmt(d.steps.no_premise_removed)} rows without a premise, and collapsed {fmt(d.steps.area_name_variants)} area-name spellings.
-          </p>
         </div>
         <Panel
           title="Crimes per year"
