@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { fmt, WEEKDAYS } from "../lib/format";
 
-// Sequential blue ramp (light = few crimes, dark = many). Steps from the validated reference palette.
-const RAMP = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"];
+const STEPS = 7; // --seq-1 … --seq-7, the same ramp as the maps
 
+// Weekday × hour grid that stretches to the height its panel gives it.
 export function Heatmap({ cells }: { cells: { day: number; hour: number; n: number }[] }) {
   const [hover, setHover] = useState<{ day: number; hour: number; n: number } | null>(null);
   const max = Math.max(...cells.map((c) => c.n));
   const min = Math.min(...cells.map((c) => c.n));
-  const color = (n: number) => RAMP[Math.min(RAMP.length - 1, Math.floor(((n - min) / (max - min + 1)) * RAMP.length))];
+  const step = (n: number) => Math.min(STEPS, 1 + Math.floor(((n - min) / (max - min || 1)) * STEPS));
   const get = (d: number, h: number) => cells.find((c) => c.day === d && c.hour === h)?.n ?? 0;
 
   return (
@@ -27,7 +27,7 @@ export function Heatmap({ cells }: { cells: { day: number; hour: number; n: numb
                 <span
                   key={h}
                   className="heatmap__cell"
-                  style={{ background: color(n) }}
+                  style={{ background: `var(--seq-${step(n)})` }}
                   onMouseEnter={() => setHover({ day: d, hour: h, n })}
                   onMouseLeave={() => setHover(null)}
                 />
@@ -38,10 +38,10 @@ export function Heatmap({ cells }: { cells: { day: number; hour: number; n: numb
       </div>
       <div className="heatmap__foot">
         <span className="heatmap__legend">
-          Fewer {RAMP.map((c) => <i key={c} style={{ background: c }} />)} More
+          Fewer {Array.from({ length: STEPS }, (_, i) => <i key={i} style={{ background: `var(--seq-${i + 1})` }} />)} More
         </span>
         <span className="heatmap__readout">
-          {hover ? `${WEEKDAYS[hover.day]} ${String(hover.hour).padStart(2, "0")}:00 – ${fmt(hover.n)} crimes` : "Hover a cell for the count"}
+          {hover ? `${WEEKDAYS[hover.day]} ${String(hover.hour).padStart(2, "0")}:00 · ${fmt(hover.n)} crimes` : "Hover a cell for the count"}
         </span>
       </div>
     </div>
