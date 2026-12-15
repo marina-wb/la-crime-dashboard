@@ -38,6 +38,32 @@ export interface Historical {
     falling: TypeTrend[];
     top10: TypeTrend[];
   };
+  presentation: Presentation;
+}
+
+// Cross-tabs from the group's final presentation (scripts/build_historical.py, build_presentation).
+export interface Presentation {
+  cleaning: { missing_sex: number; numeric_times: number };
+  weapons: { group: string; n: number; pct: number }[];
+  type_profiles: TypeProfile[];
+  report: { median: number; mean: number; same_day_pct: number; within_week_pct: number };
+  type_counts: number[];
+  weekday_totals: number[];
+  hour_totals: number[];
+}
+
+export interface TypeProfile {
+  type: string;
+  n: number;
+  place: Record<"Street" | "Home" | "Parking lot" | "Sidewalk", number>;
+  weapon: Record<"None" | "Bodily force" | "Firearm or knife", number>;
+  pct_female: number | null;
+  pct_male: number | null;
+  pct_sex_unknown: number;
+  median_age: number | null;
+  age_mode_band: string | null;
+  by_day: number[];
+  by_hour: number[];
 }
 
 export interface TypeTrend { type: string; slope_pct: number; n: number; by_year: Record<string, number> }
