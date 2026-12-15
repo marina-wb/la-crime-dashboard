@@ -244,7 +244,7 @@ function Dataset(ctx: Ctx): Chapter {
     panels: (
       <>
         <div className="dataset__head">
-          <div className="stats">
+          <div className="stats stat-cards">
             <Stat label="Offenses" value={fmt(records)} note={ctx.series.length ? monthRange(ctx.series[0].month, ctx.series.at(-1)!.month) : undefined} />
             <Stat label="Years" value={yearSpan(from, ctx.d.latest ?? through)} note={`${monthLabel(from)} – ${latest ?? monthLabel(through)}`} />
             <Stat label="LAPD areas" value={fmt(areas)} note="Divisions on the map" />

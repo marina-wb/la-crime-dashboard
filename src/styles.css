@@ -112,7 +112,6 @@ button { font: inherit; }
 :focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 24px; }
-.stats--column { grid-template-columns: 1fr; gap: 18px; }
 .stat__value { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .stat__label { color: var(--text-2); font-size: 13px; margin-top: 4px; }
 .stat__note { color: var(--text-2); font-size: 12px; margin-top: 2px; opacity: 0.85; }
@@ -155,7 +154,9 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
 .map__tip { position: absolute; pointer-events: none; z-index: 5; width: max-content; }
 
 /* ---------- Live view (chapter layouts are below, with the study's) ---------- */
-.scope { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.scope { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.study__side .scope { margin-top: auto; }
+.study__side .scope + .study__pager { margin-top: 0; }
 .scope__name { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
 .note-chip { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--surface-0); color: var(--text-2); font-size: 11px; font-weight: 500; vertical-align: 1px; }
 .chip { border: 1px solid var(--border); background: var(--surface-0); color: var(--text-2); border-radius: 999px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
@@ -188,7 +189,8 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
 .checks__text span { color: var(--text-2); font-size: 12px; }
 
 /* ---------- Study view ---------- */
-.study { height: 100%; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; }
+.study { height: 100%; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; }
+.study--brief { grid-template-columns: 280px 300px minmax(0, 1fr); }
 .study__side { display: flex; flex-direction: column; gap: 18px; min-height: 0; padding: 14px 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-0); }
 .chapters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .chapters a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--text-2); text-decoration: none; font-size: 14px; }
@@ -196,8 +198,10 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
 .chapters a[aria-current="step"] { color: var(--text-1); font-weight: 600; background: var(--surface-1); }
 .chapters__n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; border: 1px solid var(--border); flex-shrink: 0; }
 .chapters a[aria-current="step"] .chapters__n { background: var(--s1); border-color: var(--s1); color: #fff; }
-.study__story { flex: 1; min-height: 0; overflow: auto; padding: 4px 8px 0; animation: fade 0.25s ease; }
-.study__lead { font-size: 14px; line-height: 1.55; margin: 0 0 20px; color: var(--text-2); }
+.study__brief { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; align-content: start; animation: fade 0.25s ease; }
+.brief { flex: none; padding: 16px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-0); }
+.brief p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text-2); }
+.study__brief .stat-cards { grid-template-columns: 1fr; align-content: start; }
 .study__pager { display: flex; justify-content: center; gap: 12px; margin-top: auto; }
 .pager-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-1); cursor: pointer; display: grid; place-items: center; }
 .pager-btn svg { display: block; }
@@ -210,17 +214,17 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
 .study__panels--top-two > :first-child { grid-column: 1 / -1; }
 .study__panels--dataset { grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
 .dataset__head { display: flex; flex-direction: column; gap: 14px; }
-.dataset__head .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.dataset__head .stat {
+.stat-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stat-cards .stat {
   display: flex; flex-direction: column; justify-content: flex-start;
   min-width: 0; padding: 16px 18px 14px; border-radius: 12px;
   background: var(--surface-0); border: 1px solid var(--border);
 }
-.dataset__head .stat__label { order: -1; margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-1); }
-.dataset__head .stat__value { font-size: 34px; line-height: 1; }
-.dataset__head .stat__note { margin-top: 8px; font-size: 13px; line-height: 1.35; opacity: 1; }
+.stat-cards .stat__label { order: -1; margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-1); }
+.stat-cards .stat__value { font-size: 34px; line-height: 1; }
+.stat-cards .stat__note { margin-top: 8px; font-size: 13px; line-height: 1.35; opacity: 1; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .study__story, .study__panels { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .study__brief, .study__panels { animation: none; } }
 
 /* ---------- Heatmap ---------- */
 .heatmap { height: 100%; display: flex; flex-direction: column; gap: 8px; }
@@ -240,7 +244,8 @@ td:not(:first-child), th:not(:first-child) { text-align: right; font-variant-num
   .tabs { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
   .brand__tag { display: none; }
   .view { padding: 16px; }
-  .dataset__head .stats { grid-template-columns: 1fr 1fr; }
+  .stat-cards { grid-template-columns: 1fr 1fr; }
+  .study__brief .stat-cards { grid-template-columns: 1fr; }
   .study__panels--dataset { overflow: visible; grid-template-rows: auto auto; }
   .panel__plot { flex: none; height: 360px; }
   .panel__body { min-height: 280px; }

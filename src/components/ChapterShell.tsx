@@ -21,10 +21,10 @@ interface Props<Id extends string> {
   href: (id: Id) => string;
   onChapter: (id: Id) => void;
   chapter: Chapter;
-  scope?: ReactNode; // shown above the story, e.g. the area filter
+  scope?: ReactNode; // area filter, kept with the chapter list
 }
 
-// Side navigation + story + panels, one screen per chapter. ← and → move between chapters, like slides.
+// Side navigation, a reading column, and the charts. ← and → move between chapters, like slides.
 export function ChapterShell<Id extends string>({ chapters, current, href, onChapter, chapter, scope }: Props<Id>) {
   const index = chapters.findIndex((c) => c.id === current);
   const go = (delta: number) => onChapter(chapters[(index + delta + chapters.length) % chapters.length].id);
@@ -42,7 +42,7 @@ export function ChapterShell<Id extends string>({ chapters, current, href, onCha
   });
 
   return (
-    <div className="study">
+    <div className={`study${dataset ? "" : " study--brief"}`}>
       <aside className="study__side">
         <nav aria-label="Chapters">
           <ol className="chapters">
@@ -55,19 +55,21 @@ export function ChapterShell<Id extends string>({ chapters, current, href, onCha
             ))}
           </ol>
         </nav>
-        {!dataset && (
-          <div className="study__story" key={current}>
-            {scope}
-            <p className="study__lead">{chapter.lead}</p>
-            {chapter.stats && <div className="stats stats--column">{chapter.stats}</div>}
-          </div>
-        )}
+        {scope}
         <div className="study__pager">
           <button className="pager-btn" onClick={() => go(-1)} aria-label="Previous chapter"><Arrow dir="left" /></button>
           <button className="pager-btn" onClick={() => go(1)} aria-label="Next chapter"><Arrow dir="right" /></button>
         </div>
       </aside>
-      <div className={`study__panels study__panels--${chapter.layout ?? "two"}`} key={current}>{chapter.panels}</div>
+      {!dataset && (
+        <aside className="study__brief" key={`brief-${current}`}>
+          <section className="brief">
+            <p>{chapter.lead}</p>
+          </section>
+          {chapter.stats && <div className="stats stat-cards">{chapter.stats}</div>}
+        </aside>
+      )}
+      <div className={`study__panels study__panels--${chapter.layout ?? "two"}`} key={`panels-${current}`}>{chapter.panels}</div>
     </div>
   );
 }

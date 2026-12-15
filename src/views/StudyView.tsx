@@ -57,7 +57,7 @@ function Dataset(d: Historical): Chapter {
     panels: (
       <>
         <div className="dataset__head">
-          <div className="stats">
+          <div className="stats stat-cards">
             <Stat label="Crimes" value={fmt(d.meta.rows)} note="Cleaned sample" />
             <Stat label="Years" value={yearSpan(from, to)} note={`${monthLabel(from.slice(0, 7))} – ${monthLabel(to.slice(0, 7))}`} />
             <Stat label="LAPD areas" value={fmt(d.meta.areas)} note="Divisions on the map" />
