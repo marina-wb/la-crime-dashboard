@@ -12,25 +12,23 @@ export interface Chapter {
   lead: ReactNode;
   stats: ReactNode;
   panels: ReactNode;
-  layout?: "one" | "two" | "stack" | "top-two" | "dataset" | "cover";
+  layout?: "one" | "two" | "stack" | "top-two" | "dataset";
 }
 
 interface Props<Id extends string> {
-  chapters: readonly { id: Id; title: string; group?: string }[];
+  chapters: readonly { id: Id; title: string }[];
   current: Id;
   href: (id: Id) => string;
   onChapter: (id: Id) => void;
   chapter: Chapter;
   scope?: ReactNode; // area filter, kept with the chapter list
-  ask?: boolean; // show the "Talk to the data" card in the reading column (default true)
 }
 
 // Side navigation, a reading column, and the charts. ← and → move between chapters, like slides.
-export function ChapterShell<Id extends string>({ chapters, current, href, onChapter, chapter, scope, ask = true }: Props<Id>) {
+export function ChapterShell<Id extends string>({ chapters, current, href, onChapter, chapter, scope }: Props<Id>) {
   const index = chapters.findIndex((c) => c.id === current);
   const go = (delta: number) => onChapter(chapters[(index + delta + chapters.length) % chapters.length].id);
-  // The dataset and cover screens have no reading column.
-  const dataset = chapter.layout === "dataset" || chapter.layout === "cover";
+  const dataset = chapter.layout === "dataset";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -44,13 +42,12 @@ export function ChapterShell<Id extends string>({ chapters, current, href, onCha
   });
 
   return (
-    <div className={`study${dataset ? "" : " study--brief"}${chapters.some((c) => c.group) ? " study--grouped" : ""}${ask ? "" : " study--no-ask"}`}>
+    <div className={`study${dataset ? "" : " study--brief"}`}>
       <aside className="study__side">
         <nav aria-label="Chapters">
           <ol className="chapters">
             {chapters.map((ch, i) => (
               <li key={ch.id}>
-                {ch.group && ch.group !== chapters[i - 1]?.group && <span className="chapters__group">{ch.group}</span>}
                 <a href={href(ch.id)} aria-current={ch.id === current ? "step" : undefined} onClick={(e) => { e.preventDefault(); onChapter(ch.id); }}>
                   <span className="chapters__n">{i + 1}</span>{ch.title}
                 </a>
@@ -70,7 +67,7 @@ export function ChapterShell<Id extends string>({ chapters, current, href, onCha
             <p>{chapter.lead}</p>
           </section>
           {chapter.stats && <div className="stats stat-cards">{chapter.stats}</div>}
-          {ask && <section className="ask" aria-label="Talk to the data">
+          <section className="ask" aria-label="Talk to the data">
             <header className="ask__head">
               <h3>Talk to the data</h3>
               <span className="ask__status">In progress</span>
@@ -79,7 +76,7 @@ export function ChapterShell<Id extends string>({ chapters, current, href, onCha
             <form className="ask__form" onSubmit={(e) => e.preventDefault()}>
               <input disabled placeholder="Ask a question about these records" aria-label="Ask a question about these records" />
             </form>
-          </section>}
+          </section>
         </aside>
       )}
       <div className={`study__panels study__panels--${chapter.layout ?? "two"}`} key={`panels-${current}`}>{chapter.panels}</div>
