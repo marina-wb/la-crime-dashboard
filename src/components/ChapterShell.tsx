@@ -67,6 +67,16 @@ export function ChapterShell<Id extends string>({ chapters, current, href, onCha
             <p>{chapter.lead}</p>
           </section>
           {chapter.stats && <div className="stats stat-cards">{chapter.stats}</div>}
+          <section className="ask" aria-label="Talk to the data">
+            <header className="ask__head">
+              <h3>Talk to the data</h3>
+              <span className="ask__status">In progress</span>
+            </header>
+            <p className="ask__msg">Questions about these records aren’t available yet. This conversation is still being built.</p>
+            <form className="ask__form" onSubmit={(e) => e.preventDefault()}>
+              <input disabled placeholder="Ask a question about these records" aria-label="Ask a question about these records" />
+            </form>
+          </section>
         </aside>
       )}
       <div className={`study__panels study__panels--${chapter.layout ?? "two"}`} key={`panels-${current}`}>{chapter.panels}</div>
