@@ -2,11 +2,15 @@ import { useEffect, useState } from "react";
 import { DATASET_URL, VICTIMS_URL } from "../shared/live-queries.mjs";
 import { useHistorical, useLive } from "./lib/data";
 import { LIVE_CHAPTERS, LiveView, type LiveChapterId } from "./views/LiveView";
+import { PROJECT_CHAPTERS, ProjectView, type ProjectChapterId } from "./views/ProjectView";
 import { CHAPTERS, StudyView, type ChapterId } from "./views/StudyView";
 
-// Two views, one screen per chapter. The hash keeps them linkable:
-// #/ and #/now/<chapter> (live data), #/study/<chapter> (2020–2023).
-type Route = { view: "live"; chapter: LiveChapterId } | { view: "study"; chapter: ChapterId };
+// Three views, one screen per chapter. The hash keeps them linkable:
+// #/ and #/now/<chapter> (live data), #/study/<chapter> (2020–2023), #/project/<chapter> (the course presentation).
+type Route =
+  | { view: "live"; chapter: LiveChapterId }
+  | { view: "study"; chapter: ChapterId }
+  | { view: "project"; chapter: ProjectChapterId };
 
 function parse(hash: string): Route {
   const [, view, chapter] = hash.replace(/^#/, "").split("/");
@@ -14,10 +18,14 @@ function parse(hash: string): Route {
     const c = CHAPTERS.find((x) => x.id === chapter)?.id ?? CHAPTERS[0].id;
     return { view: "study", chapter: c };
   }
+  if (view === "project") {
+    const c = PROJECT_CHAPTERS.find((x) => x.id === chapter)?.id ?? PROJECT_CHAPTERS[0].id;
+    return { view: "project", chapter: c };
+  }
   const c = LIVE_CHAPTERS.find((x) => x.id === chapter)?.id ?? "dataset";
   return { view: "live", chapter: c };
 }
-const toHash = (r: Route) => (r.view === "live" ? (r.chapter === "dataset" ? "#/" : `#/now/${r.chapter}`) : `#/study/${r.chapter}`);
+const toHash = (r: Route) => (r.view === "live" ? (r.chapter === "dataset" ? "#/" : `#/now/${r.chapter}`) : `#/${r.view}/${r.chapter}`);
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parse(window.location.hash));
@@ -49,6 +57,10 @@ export default function App() {
             onClick={(e) => { e.preventDefault(); navigate({ view: "study", chapter: route.view === "study" ? route.chapter : "dataset" }); }}>
             2020–2023 study
           </a>
+          <a href="#/project/cover" className="tabs__tab" aria-current={route.view === "project" ? "page" : undefined}
+            onClick={(e) => { e.preventDefault(); navigate({ view: "project", chapter: route.view === "project" ? route.chapter : "cover" }); }}>
+            Project
+          </a>
         </nav>
         <div className="topbar__right">
           {route.view === "live" ? <LiveBadge /> : <span className="badge">Course sample · {historical.data ? historical.data.meta.rows.toLocaleString("en-US") : "…"} crimes</span>}
@@ -58,9 +70,11 @@ export default function App() {
 
       <main className="view">
         {route.view === "live" && <LiveView chapter={route.chapter} onChapter={(c) => navigate({ view: "live", chapter: c })} />}
-        {route.view === "study" && (
+        {route.view !== "live" && (
           historical.isError ? <p className="status view-status">Could not load the historical data.</p>
-            : historical.data ? <StudyView d={historical.data} chapter={route.chapter} onChapter={(c) => navigate({ view: "study", chapter: c })} />
+            : historical.data ? (route.view === "study"
+              ? <StudyView d={historical.data} chapter={route.chapter} onChapter={(c) => navigate({ view: "study", chapter: c })} />
+              : <ProjectView d={historical.data} chapter={route.chapter} onChapter={(c) => navigate({ view: "project", chapter: c })} />)
             : <p className="status view-status">Loading…</p>
         )}
       </main>
@@ -92,6 +106,7 @@ function About({ steps }: { steps?: Record<string, number> }) {
       <div className="about__panel">
         <p><b>Now</b> {data?.source === "snapshot" ? <>is a snapshot saved {saved}</> : <>is queried live from data.lacity.org</>} (<a href={DATASET_URL} target="_blank" rel="noreferrer">offenses</a> and <a href={VICTIMS_URL} target="_blank" rel="noreferrer">victims</a>, with a daily snapshot as backup).{latest && <> Latest record {latest}.</>} These are NIBRS offenses, counted since March 2024 rather than incidents, so these numbers start a new baseline. The chapters ask the same questions as the study. Trends use complete months only.</p>
         <p><b>2020–2023 study</b> is the exploratory analysis from a course project: a sample of LAPD "Crime Data from 2020 to Present". {n("raw_rows") ? <>{n("raw_rows")} rows in the source file, {n("clean_rows")} kept. Cleaning dropped {n("duplicates_removed")} duplicates and {n("no_premise_removed")} rows without a premise, collapsed {n("area_name_variants")} area-name spellings, and set aside default ages and impossible report dates.</> : "…"}</p>
+        <p><b>Project</b> is the group's final presentation of that study, rebuilt as interactive screens.</p>
         <p>Use ← and → to move between chapters.</p>
       </div>
     </details>

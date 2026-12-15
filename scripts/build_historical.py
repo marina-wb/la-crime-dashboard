@@ -8,6 +8,7 @@ Usage:
     python scripts/build_historical.py path/to/LA_crimes_2020_2023.csv
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -201,7 +202,94 @@ def build(df: pd.DataFrame, steps: dict) -> dict:
     minutes = df["time_occurred"].value_counts()
     out["default_minutes"] = [{"time": f"{t // 100:02d}:{t % 100:02d}", "n": int(minutes.get(t, 0))}
                               for t in [1, 2, 1159, 1200, 1201]]
+
+    out["presentation"] = build_presentation(df, raw_steps=steps, top10=top10)
     return out
+
+
+def weapon_group(s: str) -> str:
+    """Weapon families used in the final presentation (slide 10)."""
+    if s == "No Weapon":
+        return "None"
+    if s.startswith("STRONG-ARM"):
+        return "Bodily force"
+    if s == "UNKNOWN WEAPON/OTHER WEAPON":
+        return "Unknown or other"
+    if s == "VERBAL THREAT":
+        return "Verbal threat"
+    if re.search(r"AIR PISTOL|SIMULATED|TOY|STUN", s):
+        return "Other objects"
+    if re.search(r"GUN|PISTOL|REVOLVER|RIFLE|FIREARM|SHOTGUN|MAC-|UZI|ASSAULT WEAPON|HECKLER|STARTER", s):
+        return "Firearm"
+    if re.search(r"KNIFE|CUTTING|MACHETE|DAGGER|SWORD|SWITCH BLADE", s):
+        return "Knife or blade"
+    return "Other objects"
+
+
+PREMISE_GROUPS = {
+    "STREET": "Street",
+    "SINGLE FAMILY DWELLING": "Home",
+    "MULTI-UNIT DWELLING (APARTMENT, DUPLEX, ETC)": "Home",
+    "PARKING LOT": "Parking lot",
+    "SIDEWALK": "Sidewalk",
+}
+
+
+def build_presentation(df: pd.DataFrame, raw_steps: dict, top10) -> dict:
+    """Cross-tabs shown in the group's final presentation (slides 6 and 10-16)."""
+    raw = pd.read_csv(sys.argv[1]).drop_duplicates()
+    cleaning = {
+        "missing_sex": int(raw["victim_sex"].isna().sum()),
+        # time_occurred is read as a number (1445 = 14:45) for every row
+        "numeric_times": raw_steps["clean_rows"],
+    }
+
+    armed = df[df["has_weapon"] == 1]["weapon_description"].map(weapon_group).value_counts()
+    weapons = [{"group": g, "n": int(n), "pct": round(float(n / armed.sum() * 100), 1)} for g, n in armed.items()]
+
+    clock = df[df["default_hour"] == 0]
+    profiles = []
+    for t in top10:
+        g = df[df["crime_description"] == t]
+        place = g["premise_description"].map(PREMISE_GROUPS).value_counts() / len(g) * 100
+        weapon = g["weapon_description"].map(weapon_group).replace({"Firearm": "Firearm or knife", "Knife or blade": "Firearm or knife"})
+        weapon = weapon.value_counts(normalize=True).mul(100)
+        sex = g["victim_sex"].value_counts()
+        known = sex.get("M", 0) + sex.get("F", 0)
+        ages = g["victim_age_clean"].dropna()
+        bands = pd.cut(ages, [0, 17, 24, 34, 44, 54, 64, 200], labels=["0–17", "18–24", "25–34", "35–44", "45–54", "55–64", "65+"])
+        c = clock[clock["crime_description"] == t]
+        day = c["crime_day"].value_counts(normalize=True).reindex(range(7), fill_value=0).mul(100)
+        hour = c["crime_hour"].value_counts(normalize=True).reindex(range(24), fill_value=0).mul(100)
+        profiles.append({
+            "type": t,
+            "n": int(len(g)),
+            "place": {k: round(float(place.get(k, 0)), 1) for k in ["Street", "Home", "Parking lot", "Sidewalk"]},
+            "weapon": {k: round(float(weapon.get(k, 0)), 1) for k in ["None", "Bodily force", "Firearm or knife"]},
+            "pct_female": None if known == 0 else round(float(sex.get("F", 0) / known * 100), 1),
+            "pct_male": None if known == 0 else round(float(sex.get("M", 0) / known * 100), 1),
+            "pct_sex_unknown": round(float(sex.get("X", 0) / len(g) * 100), 1),
+            "median_age": None if ages.empty else float(ages.median()),
+            "age_mode_band": None if ages.empty else str(bands.value_counts().idxmax()),
+            "by_day": [round(float(v), 1) for v in day.values],
+            "by_hour": [round(float(v), 1) for v in hour.values],
+        })
+
+    rep = df["days_to_report"].dropna()
+    return {
+        "type_counts": [int(n) for n in df["crime_description"].value_counts().values],
+        "weekday_totals": [int(n) for n in df["crime_day"].value_counts().sort_index().values],
+        "hour_totals": [int(n) for n in clock["crime_hour"].value_counts().reindex(range(24), fill_value=0).values],
+        "cleaning": cleaning,
+        "weapons": weapons,
+        "type_profiles": profiles,
+        "report": {
+            "median": float(rep.median()),
+            "mean": round(float(rep.mean()), 1),
+            "same_day_pct": round(float((rep == 0).mean() * 100), 1),
+            "within_week_pct": round(float((rep <= 7).mean() * 100), 1),
+        },
+    }
 
 
 if __name__ == "__main__":
