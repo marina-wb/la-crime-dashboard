@@ -36,8 +36,7 @@ export const PROJECT_CHAPTERS = [
 ] as const;
 export type ProjectChapterId = (typeof PROJECT_CHAPTERS)[number]["id"];
 
-// Only Marina's name is shown until the rest of the group agrees to appear on a public site.
-const TEAM = ["Marina Wolff Branco", "and four classmates"];
+const TEAM = ["Chun Yeen Huang Lu", "Shinheui Lee Lee", "Yuan Liu", "Esther Martínez Mendoza", "Marina Wolff Branco"];
 const SOURCE_URL = "https://data.lacity.org/Public-Safety/Crime-Data-from-2020-to-2024/2nrs-mtv8";
 // Downtown residents, Los Angeles Almanac (2024), as cited in the presentation.
 const DOWNTOWN_RESIDENTS = 62000;
